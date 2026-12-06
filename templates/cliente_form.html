@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block titulo %}Cliente{% endblock %}
+{% block corpo %}
+<h1>{{ 'Editar cliente' if cli.id else 'Novo cliente' }}</h1>
+<form method="post" class="cartao">
+<div class="linha">
+ <div style="max-width:120px"><label>Código ERP</label><input name="codigo_erp" value="{{ cli.codigo_erp or '' }}"></div>
+ <div style="max-width:90px"><label>Tipo</label><select name="tipo"><option {{ 'selected' if cli.tipo=='PJ' }}>PJ</option><option {{ 'selected' if cli.tipo=='PF' }}>PF</option></select></div>
+ <div><label>Nome / nome fantasia *</label><input name="nome" required value="{{ cli.nome or '' }}"></div>
+ <div><label>Razão social (sai no laudo)</label><input name="razao_social" value="{{ cli.razao_social or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div><label>CNPJ / CPF</label><input name="documento" value="{{ cli.documento or '' }}"></div>
+ <div><label>Inscrição estadual</label><input name="ie" value="{{ cli.ie or '' }}"></div>
+ <div><label>Telefone</label><input name="telefone" value="{{ cli.telefone or '' }}"></div>
+ <div><label>E-mail</label><input name="email" value="{{ cli.email or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div style="max-width:120px"><label>CEP</label><input name="cep" value="{{ cli.cep or '' }}"></div>
+ <div style="flex:3"><label>Logradouro</label><input name="logradouro" value="{{ cli.logradouro or '' }}"></div>
+ <div style="max-width:100px"><label>Número</label><input name="numero" value="{{ cli.numero or '' }}"></div>
+ <div><label>Complemento</label><input name="complemento" value="{{ cli.complemento or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div><label>Bairro</label><input name="bairro" value="{{ cli.bairro or '' }}"></div>
+ <div><label>Cidade</label><input name="cidade" value="{{ cli.cidade or '' }}"></div>
+ <div style="max-width:80px"><label>UF</label><input name="uf" maxlength="2" value="{{ cli.uf or '' }}"></div>
+ <div style="max-width:120px"><label>&nbsp;</label><label style="font-weight:400"><input type="checkbox" name="ativo" value="1" style="width:auto" {{ 'checked' if cli.ativo }}> Ativo</label></div>
+</div><br>
+<div class="acoes"><button class="btn">Salvar</button><a class="btn sec" href="{{ url_for('clientes') }}">Cancelar</a></div>
+</form>
+{% endblock %}

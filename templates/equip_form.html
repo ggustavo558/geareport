@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block titulo %}Equipamento{% endblock %}
+{% block corpo %}
+<h1>{{ 'Editar equipamento' if eq.id else 'Novo equipamento' }}</h1>
+<form method="post" class="cartao">
+<div class="linha">
+ <div style="flex:2"><label>Cliente *</label><select name="cliente_id" required><option value="">— escolha —</option>
+ {% for c in clientes %}<option value="{{ c.id }}" {{ 'selected' if c.id|string == eq.cliente_id|string }}>{{ c.nome }}{% if c.cidade %} ({{ c.cidade }}){% endif %}</option>{% endfor %}</select></div>
+ <div style="flex:2"><label>Descrição (tipo de equipamento) *</label><input name="descricao" list="descricoes" required value="{{ eq.descricao or '' }}" placeholder="MONITOR MULTIPARÂMETROS"><datalist id="descricoes">{% for d in descricoes %}<option value="{{ d }}">{% endfor %}</datalist></div>
+</div><br>
+<div class="linha">
+ <div><label>Fabricante</label><input name="fabricante" value="{{ eq.fabricante or '' }}"></div>
+ <div><label>Modelo</label><input name="modelo" value="{{ eq.modelo or '' }}"></div>
+ <div><label>TAG</label><input name="tag" value="{{ eq.tag or '' }}"></div>
+ <div><label>Nº de série</label><input name="serie" value="{{ eq.serie or '' }}"></div>
+ <div><label>Patrimônio</label><input name="patrimonio" value="{{ eq.patrimonio or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div style="flex:2"><label>Localização / setor</label><input name="localizacao" value="{{ eq.localizacao or '' }}"></div>
+ <div><label>Classe de proteção (TSE)</label><select name="classe">{% for c in ['I','II','IIa (energizado internamente)'] %}<option {{ 'selected' if eq.classe==c }}>{{ c }}</option>{% endfor %}</select></div>
+ <div><label>Parte aplicada (TSE)</label><select name="parte_aplicada">{% for v,t in [('','Sem parte aplicada'),('B','Tipo B'),('BF','Tipo BF'),('CF','Tipo CF')] %}<option value="{{ v }}" {{ 'selected' if eq.parte_aplicada==v }}>{{ t }}</option>{% endfor %}</select></div>
+ <div><label>Cabo de alimentação destacável?</label><select name="cabo_destacavel">{% for v in ['NÃO','SIM'] %}<option {{ 'selected' if eq.cabo_destacavel==v }}>{{ v }}</option>{% endfor %}</select></div>
+</div><br>
+<div class="linha"><div><label>Observações</label><textarea name="observacoes">{{ eq.observacoes or '' }}</textarea></div>
+<div style="max-width:120px"><label style="font-weight:400"><input type="checkbox" name="ativo" value="1" style="width:auto" {{ 'checked' if eq.ativo }}> Ativo</label></div></div><br>
+<div class="acoes"><button class="btn">Salvar</button><button class="btn sec" name="acao" value="novo_outro">Salvar e cadastrar outro</button><a class="btn sec" href="javascript:history.back()">Cancelar</a></div>
+</form>
+{% endblock %}

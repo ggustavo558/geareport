@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8"><title>{% block titulo %}Laudos{% endblock %} · G&amp;A Report</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<header><div class="marca">G&amp;A Report <span style="font-weight:400;font-size:12px;opacity:.75">G&amp;A MEDTECH</span></div>
+<nav>
+{% set ep = request.endpoint or '' %}
+<a href="{{ url_for('inicio') }}" class="{{ 'ativo' if ep=='inicio' }}">Início</a>
+<a href="{{ url_for('laudo_novo') }}" class="{{ 'ativo' if ep=='laudo_novo' }}">+ Novo laudo</a>
+<a href="{{ url_for('laudos') }}" class="{{ 'ativo' if ep.startswith('laudo') and ep!='laudo_novo' }}">Laudos</a>
+<a href="{{ url_for('clientes') }}" class="{{ 'ativo' if ep.startswith('cliente') }}">Clientes</a>
+<a href="{{ url_for('equipamentos') }}" class="{{ 'ativo' if ep.startswith('equip') }}">Equipamentos</a>
+<a href="{{ url_for('vencimentos') }}" class="{{ 'ativo' if ep=='vencimentos' }}">Vencimentos</a>
+<a href="{{ url_for('padroes') }}" class="{{ 'ativo' if ep.startswith('padr') }}">Padrões</a>
+<a href="{{ url_for('procedimentos') }}" class="{{ 'ativo' if ep.startswith('proc') }}">Procedimentos</a>
+<a href="{{ url_for('tecnicos') }}" class="{{ 'ativo' if ep=='tecnicos' }}">Técnicos</a>
+<a href="{{ url_for('config') }}" class="{{ 'ativo' if ep=='config' }}">Configurações</a>
+</nav></header>
+<main>
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+{% block corpo %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body></html>

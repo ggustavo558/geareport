@@ -1,0 +1,58 @@
+:root{--azul:#1f3a5f;--azul2:#2d5a8e;--cinza:#f3f5f8;--borda:#d6dce4;--txt:#1d2733;--verde:#1e7b34;--verm:#b3261e;--lar:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;font-size:14px;color:var(--txt);background:var(--cinza)}
+a{color:var(--azul2);text-decoration:none}a:hover{text-decoration:underline}
+header{background:var(--azul);color:#fff;display:flex;align-items:center;gap:22px;padding:0 20px;height:52px;position:sticky;top:0;z-index:10}
+header .marca{font-weight:700;font-size:16px;white-space:nowrap}
+header nav{display:flex;gap:4px;flex-wrap:wrap}
+header nav a{color:#dfe8f3;padding:6px 10px;border-radius:6px}
+header nav a:hover,header nav a.ativo{background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
+main{max-width:1280px;margin:0 auto;padding:20px}
+h1{font-size:21px;margin:4px 0 16px}h2{font-size:16px;margin:22px 0 10px}
+.cartao{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:16px;margin-bottom:16px}
+.linha{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.linha>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:150px}
+label{font-size:12px;color:#4b5868;font-weight:600}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid #b9c3cf;border-radius:6px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #9cc0ea;border-color:var(--azul2)}
+textarea{min-height:60px}
+.btn{display:inline-block;background:var(--azul2);color:#fff;border:0;border-radius:6px;padding:7px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--azul);text-decoration:none}
+.btn.sec{background:#fff;color:var(--azul2);border:1px solid var(--azul2)}
+.btn.verde{background:var(--verde)}.btn.verm{background:var(--verm)}.btn.peq{padding:3px 9px;font-size:12px}
+table.lista{width:100%;border-collapse:collapse;background:#fff}
+table.lista th,table.lista td{border-bottom:1px solid #e4e8ee;padding:7px 8px;text-align:left;vertical-align:middle}
+table.lista th{background:#eef2f7;font-size:12px;color:#4b5868}
+table.lista tr:hover td{background:#f8fafc}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700;background:#e5ebf2}
+.ok,.CONFORME{color:var(--verde)}.erro,.NAO{color:var(--verm)}
+.st-CONFORME{background:#dff3e4;color:var(--verde)}.st-NC{background:#fbe2e0;color:var(--verm)}.st-COND{background:#fff0d6;color:var(--lar)}
+.st-PEND{background:#eceff3;color:#59636e}
+.flash{padding:10px 14px;border-radius:8px;margin-bottom:12px}.flash.ok{background:#dff3e4}.flash.erro{background:#fbe2e0}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.num{font-size:28px;font-weight:700;color:var(--azul)}
+.muted{color:#6b7684;font-size:12px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.busca{display:flex;gap:8px;margin-bottom:12px}.busca input{max-width:380px}
+/* laudo */
+.secao{border:1px solid var(--borda);border-radius:8px;margin-bottom:14px;background:#fff}
+.secao>.tit{background:var(--azul);color:#fff;padding:6px 12px;border-radius:8px 8px 0 0;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.secao>.tit select{width:auto;max-width:420px;padding:3px 6px}
+.secao table{width:100%;border-collapse:collapse}
+.secao td,.secao th{padding:4px 6px;border-bottom:1px solid #edf0f4;font-size:13px}
+.secao th{background:#f5f7fa;font-size:11px;color:#4b5868;text-align:center}
+.secao input.l{width:78px;text-align:right;padding:4px 6px}
+.secao input.obs{min-width:160px}
+.radios label{font-weight:400;color:var(--txt);margin-right:10px;font-size:13px}
+.radios input{width:auto}
+.res td{font-size:12px;text-align:center}
+.aviso{background:#fff6df;border:1px solid #f0d48a;padding:8px 12px;border-radius:8px;margin:8px 0;font-size:13px}
+.fixo{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--borda);padding:10px 0;display:flex;gap:10px;justify-content:flex-end}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* editor de procedimento */
+.ed-sec{border:1px solid var(--borda);border-radius:8px;padding:10px;margin-bottom:12px;background:#fbfcfe}
+.ed-sec .cab{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px}
+.ed-sec .cab>div{display:flex;flex-direction:column;gap:2px}
+.ed-sec table td{padding:2px 3px}.ed-sec table input,.ed-sec table select{padding:4px 5px}
+.dica{background:#eef5ff;border:1px solid #c9dcf5;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+@media (max-width:900px){.grade{grid-template-columns:1fr 1fr}.duas{grid-template-columns:1fr}}

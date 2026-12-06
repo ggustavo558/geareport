@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% block titulo %}Padrão{% endblock %}
+{% block corpo %}
+<h1>{{ 'Editar padrão' if p.id else 'Novo padrão' }}</h1>
+<form method="post" class="cartao" id="fpad">
+<div class="linha">
+ <div style="flex:2"><label>Descrição *</label><input name="descricao" required value="{{ p.descricao or '' }}" placeholder="SIMULADOR DE PACIENTE"></div>
+ <div><label>Fabricante</label><input name="fabricante" value="{{ p.fabricante or '' }}"></div>
+ <div><label>Modelo</label><input name="modelo" value="{{ p.modelo or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div><label>TAG / identificação</label><input name="tag" value="{{ p.tag or '' }}"></div>
+ <div><label>Nº de série</label><input name="serie" value="{{ p.serie or '' }}"></div>
+ <div><label>Patrimônio</label><input name="patrimonio" value="{{ p.patrimonio or '' }}"></div>
+ <div><label>Nº do certificado</label><input name="certificado" value="{{ p.certificado or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div style="flex:2"><label>Laboratório emissor</label><input name="emissor" value="{{ p.emissor or '' }}"></div>
+ <div><label>Data da calibração</label><input type="date" name="data_calibracao" value="{{ p.data_calibracao or '' }}"></div>
+ <div><label>Validade</label><input type="date" name="validade" value="{{ p.validade or '' }}"></div>
+ <div style="max-width:100px"><label style="font-weight:400"><input type="checkbox" name="ativo" value="1" style="width:auto" {{ 'checked' if p.ativo }}> Ativo</label></div>
+</div><br>
+<div><label>Rastreabilidade (padrões usados pelo laboratório, RBC)</label><textarea name="rastreabilidade">{{ p.rastreabilidade or '' }}</textarea></div>
+
+<h2>Pontos do certificado</h2>
+<div class="dica"><b>Como preencher:</b> para cada ponto do certificado, informe a <b>grandeza</b> (o mesmo nome usado na seção do procedimento, ex.: <i>PNI</i>, <i>SpO2</i>, <i>FC ECG</i>, <i>Potência</i>), o <b>valor nominal</b> (valor indicado/ajustado no padrão), a <b>tendência</b> (= valor medido pelo laboratório − nominal, com sinal) e a <b>incerteza expandida U</b> com seu <b>k</b>. Entre pontos o sistema interpola a tendência. Aceita vírgula decimal. Dica: cole várias linhas do Excel (Grandeza, Unidade, Nominal, Tendência, U, k) no botão "Colar do Excel".</div>
+<table class="lista" id="tpts"><thead><tr><th>Grandeza</th><th>Unidade</th><th>Nominal</th><th>Tendência</th><th>U</th><th>k</th><th></th></tr></thead><tbody></tbody></table>
+<datalist id="grandezas">{% for g in grandezas %}<option value="{{ g }}">{% endfor %}</datalist>
+<div class="acoes" style="margin-top:8px"><button type="button" class="btn sec peq" onclick="addPt()">+ Ponto</button>
+<button type="button" class="btn sec peq" onclick="colar()">Colar do Excel</button></div>
+<input type="hidden" name="pontos_json" id="pontos_json"><br>
+<div class="acoes"><button class="btn">Salvar padrão</button><a class="btn sec" href="{{ url_for('padroes') }}">Cancelar</a></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const PTS = {{ pontos|tojson }};
+const tb = document.querySelector('#tpts tbody');
+const ea = s => String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const br = v => (v===null||v===undefined||v==='') ? '' : String(v).replace('.', ',');
+function addPt(p){ p = p||{grandeza:(tb.lastElementChild? tb.lastElementChild.querySelector('[data-c=grandeza]').value:''), unidade:(tb.lastElementChild? tb.lastElementChild.querySelector('[data-c=unidade]').value:''), k:2};
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input data-c="grandeza" list="grandezas" value="${ea(p.grandeza||'')}"></td><td><input data-c="unidade" value="${ea(p.unidade||'')}" style="width:80px"></td>
+  <td><input data-c="nominal" value="${ea(br(p.nominal))}"></td><td><input data-c="tendencia" value="${ea(br(p.tendencia))}"></td>
+  <td><input data-c="U" value="${ea(br(p.U))}"></td><td><input data-c="k" value="${ea(br(p.k))}" style="width:70px"></td>
+  <td><button type="button" class="btn peq verm" onclick="this.closest('tr').remove()">×</button></td>`;
+  tb.appendChild(tr);}
+PTS.forEach(addPt);
+if(!PTS.length) addPt({k:2});
+function colar(){ const t=prompt('Cole as linhas copiadas do Excel (Grandeza, Unidade, Nominal, Tendência, U, k):'); if(!t) return;
+  t.trim().split(/\r?\n/).forEach(l=>{const c=l.split('\t'); if(c.length>=3) addPt({grandeza:c[0],unidade:c[1],nominal:c[2],tendencia:c[3]||'0',U:c[4]||'0',k:c[5]||'2'});});}
+document.getElementById('fpad').addEventListener('submit',()=>{
+  const out=[...tb.querySelectorAll('tr')].map(tr=>{const o={}; tr.querySelectorAll('[data-c]').forEach(i=>o[i.dataset.c]=i.value); return o;});
+  document.getElementById('pontos_json').value=JSON.stringify(out);});
+</script>
+{% endblock %}

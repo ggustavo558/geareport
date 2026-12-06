@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titulo %}Procedimentos{% endblock %}
+{% block corpo %}
+<div class="acoes" style="justify-content:space-between"><h1>Procedimentos modelo</h1>
+<div class="acoes"><a class="btn" href="{{ url_for('proc_form', tipo='CAL') }}">+ Calibração</a><a class="btn" href="{{ url_for('proc_form', tipo='PREV') }}">+ Preventiva</a><a class="btn" href="{{ url_for('proc_form', tipo='TSE') }}">+ TSE</a></div></div>
+<div class="dica">Cada procedimento define as seções do laudo, os pontos de medida e a <b>tolerância (critério de aceitação) de cada ponto</b>. Ao iniciar um laudo, o sistema guarda uma cópia do procedimento: alterar o procedimento depois não muda laudos antigos. Para mudar de versão, use "Duplicar" e altere o número da versão.</div>
+<table class="lista"><tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Versão</th><th>Equipamento</th><th>Validade</th><th>Regra de decisão</th><th></th></tr>
+{% for p in procs %}<tr{% if not p.ativo %} style="opacity:.5"{% endif %}><td>{{ p.codigo }}</td><td><b>{{ p.nome }}</b></td><td>{{ TIPOS[p.tipo] }}</td><td>V{{ p.versao }}</td><td>{{ p.tipo_equipamento }}</td><td>{{ p.validade_meses }} meses</td>
+<td class="muted">{{ p.regra if p.tipo=='CAL' else '—' }}</td>
+<td class="acoes"><a class="btn peq sec" href="{{ url_for('proc_form', pid=p.id) }}">Editar</a>
+<form method="post" action="{{ url_for('proc_duplicar', pid=p.id) }}"><button class="btn peq sec">Duplicar</button></form></td></tr>{% endfor %}</table>
+{% endblock %}

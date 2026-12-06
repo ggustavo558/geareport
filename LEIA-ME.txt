@@ -1,0 +1,66 @@
+G&A REPORT - Laudos de calibração, preventiva e TSE · G&A MEDTECH
+================================================================
+
+INSTALAÇÃO (uma vez só)
+1. Instale o Python 3.11 ou mais novo: https://www.python.org/downloads/
+   IMPORTANTE: na primeira tela do instalador marque "Add python.exe to PATH".
+2. Descompacte esta pasta onde quiser (ex.: C:\GAReport).
+3. Dê dois cliques em INSTALAR.bat (precisa de internet só nessa etapa).
+
+USO DIÁRIO
+- Dois cliques em INICIAR.bat: o sistema abre no navegador (http://127.0.0.1:5050).
+- Deixe a janela preta aberta enquanto usa. Para encerrar, feche-a.
+- Funciona sem internet. Os dados ficam em: dados\sistema.db
+
+PRIMEIROS PASSOS (ordem sugerida)
+1. Configurações: dados da empresa, logotipo, seu nome e registro como Responsável
+   Técnico, assinatura digitalizada (opcional) e a pasta onde os PDFs serão salvos
+   (sugestão: uma pasta do OneDrive/Google Drive, para ter cópia automática).
+   Ajuste também o "Próximo número" para continuar a sua numeração atual.
+2. Técnicos: cadastre os técnicos executores (eles assinam fisicamente).
+3. Clientes > Importar do ERP: envie a planilha exportada do ERP. Pode importar de
+   novo sempre que quiser; quem já existe é atualizado, sem duplicar.
+4. Padrões: CONFIRA os padrões que já vêm cadastrados (foram lançados a partir dos
+   certificados enviados: SpO2 YAGI, Simulador WALLER, MS400, TESLA e wattímetro WPR)
+   e cadastre os demais. TAG/identificação do TESLA foi suposta: corrija.
+   Para cada ponto do certificado: grandeza, nominal, tendência, U e k.
+5. Procedimentos: já existem 4 modelos (calibração e preventiva de monitor
+   multiparâmetro, TSE pela NBR IEC 62353 e calibração de bisturi). Edite, duplique
+   e crie os seus com a tolerância de cada ponto.
+6. Equipamentos: cadastre os equipamentos de cada cliente. Para TSE informe a
+   classe de proteção, o tipo de parte aplicada e se o cabo é destacável - os
+   limites da NBR IEC 62353 são escolhidos automaticamente a partir disso.
+7. + Novo laudo: cliente > equipamento > procedimento > digite as leituras.
+   O resultado é recalculado enquanto você digita. "Emitir" gera o PDF e salva em:
+   Pasta\Cliente\Equipamento - TAG\Ano\TIPO_numero.pdf
+
+COMO OS CÁLCULOS SÃO FEITOS (calibração)
+- Valor de referência: nominal + tendência do padrão (interpolada entre os pontos do
+  certificado). Se o equipamento gera o sinal e o padrão mede (bisturi,
+  desfibrilador...), as leituras do padrão são corrigidas pela tendência dele.
+- Tendência do equipamento = média das leituras - referência.
+- Incerteza (GUM / JCGM 100): tipo A = desvio padrão / raiz(n); resolução =
+  resolução / (2·raiz(3)); padrão = U/k do certificado. Combinada pela raiz da soma
+  dos quadrados; Veff por Welch-Satterthwaite; k pela t-Student para ~95,45 %.
+- Regra de decisão (ILAC-G8:09/2019 / JCGM 106), escolhida por procedimento:
+  * Banda de guarda (padrão): CONFORME só se Média - U e Média + U estiverem dentro
+    da faixa aceitável (é o que seus laudos atuais já fazem);
+  * Aceitação simples: só a média precisa estar dentro;
+  * Não binária: Conforme / Conforme condicional / Não conforme condicional / Não conforme.
+- A coluna "U / tol." mostra quanto a incerteza consome da tolerância; acima de
+  33 % fica em destaque (risco de decisão alto - vale rever o padrão ou o método).
+
+REGRAS DE SEGURANÇA DO SISTEMA
+- Padrão vencido na data de execução bloqueia a emissão.
+- Itens sem preenchimento bloqueiam a emissão (marque N/A no que não se aplica).
+- Laudo com número não pode ser excluído. Para corrigir, use "Corrigir laudo": o
+  número é mantido e o PDF substituído.
+- Cada laudo guarda uma cópia do procedimento, do cliente e do equipamento usados:
+  editar cadastros depois não altera laudos já emitidos.
+
+BACKUP
+- BACKUP.bat copia o banco para a pasta "backups". Ou em Configurações >
+  "Baixar backup". Faça com frequência.
+
+ATUALIZAR PARA UMA NOVA VERSÃO DO PROGRAMA
+- Substitua os arquivos do programa e mantenha a pasta "dados" (e a de laudos).

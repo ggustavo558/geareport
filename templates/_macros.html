@@ -1,0 +1,9 @@
+{% macro status(s) -%}
+{%- set cls = 'st-NC' if s.startswith('NÃO') else ('st-COND' if 'CONDICIONAL' in s else ('st-CONFORME' if s=='CONFORME' else 'st-PEND')) -%}
+<span class="tag {{ cls }}">{{ s }}</span>
+{%- endmacro %}
+{% macro tag_venc(dias) -%}
+{%- if dias is none -%}{%- elif dias < 0 -%}<span class="tag st-NC">vencido há {{ -dias }} d</span>
+{%- elif dias <= 30 -%}<span class="tag st-COND">vence em {{ dias }} d</span>
+{%- else -%}<span class="tag st-CONFORME">em {{ dias }} d</span>{%- endif -%}
+{%- endmacro %}

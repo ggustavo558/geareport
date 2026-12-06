@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_macros.html" import status, tag_venc %}
+{% block corpo %}
+<h1>Painel</h1>
+<div class="grade">
+ <div class="cartao"><div class="muted">Clientes ativos</div><div class="num">{{ stats.clientes }}</div></div>
+ <div class="cartao"><div class="muted">Equipamentos</div><div class="num">{{ stats.equipamentos }}</div></div>
+ <div class="cartao"><div class="muted">Laudos emitidos</div><div class="num">{{ stats.laudos }}</div></div>
+ <div class="cartao"><div class="muted">Rascunhos em aberto</div><div class="num">{{ stats.rascunhos }}</div></div>
+</div>
+{% if padroes_venc %}
+<div class="aviso"><b>Padrões vencidos ou vencendo em 30 dias:</b>
+{% for p in padroes_venc %}<br><a href="{{ url_for('padrao_form', pid=p.id) }}">{{ p.descricao }} {{ p.tag or p.serie }}</a> — validade {{ p.validade|data }}{% endfor %}</div>
+{% endif %}
+<div class="duas">
+<div><h2>Vencendo nos próximos 30 dias</h2>
+<table class="lista"><tr><th>Cliente</th><th>Equipamento</th><th>Tipo</th><th>Validade</th></tr>
+{% for v in venc %}<tr><td>{{ v.cliente }}</td><td><a href="{{ url_for('equip_ver', eid=v.equipamento_id) }}">{{ v.equip }} {{ v.tag or v.serie }}</a></td><td>{{ TIPOS[v.tipo] }}</td><td>{{ v.validade|data }} {{ tag_venc(v.dias) }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nada vencendo.</td></tr>{% endfor %}</table>
+<p><a href="{{ url_for('vencimentos') }}">Ver todos os vencimentos →</a></p></div>
+<div><h2>Últimos laudos</h2>
+<table class="lista"><tr><th>Nº</th><th>Cliente / equipamento</th><th>Tipo</th><th>Situação</th></tr>
+{% for l in ultimos %}<tr><td><a href="{{ url_for('laudo_ver', lid=l.id) }}">{{ l.numero or 'rascunho' }}</a></td>
+<td>{{ l.cliente }}<br><span class="muted">{{ l.equip }} {{ l.tag }}</span></td><td>{{ TIPOS[l.tipo] }}</td>
+<td>{% if l.status=='emitido' %}{{ status(l.resultado or '') }}{% else %}<span class="tag">rascunho</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nenhum laudo ainda. <a href="{{ url_for('laudo_novo') }}">Emitir o primeiro</a>.</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

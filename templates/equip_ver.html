@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import status %}{% block titulo %}{{ eq.descricao }}{% endblock %}
+{% block corpo %}
+<div class="acoes" style="justify-content:space-between"><h1>{{ eq.descricao }} {{ eq.tag }}</h1>
+<a class="btn sec" href="{{ url_for('equip_form', eid=eq.id) }}">Editar</a></div>
+<div class="cartao">
+<b>Cliente:</b> <a href="{{ url_for('cliente_ver', cid=eq.cliente_id) }}">{{ eq.cliente }}</a> ·
+<b>Fabricante/modelo:</b> {{ eq.fabricante }} {{ eq.modelo }} · <b>Série:</b> {{ eq.serie }} · <b>Patrimônio:</b> {{ eq.patrimonio }} ·
+<b>Localização:</b> {{ eq.localizacao }} · <b>Classe:</b> {{ eq.classe }} · <b>Parte aplicada:</b> {{ eq.parte_aplicada or '—' }}
+</div>
+<form method="post" action="{{ url_for('laudo_novo') }}" class="cartao linha">
+<input type="hidden" name="equipamento_id" value="{{ eq.id }}">
+<div style="flex:3"><label>Emitir novo laudo com o procedimento</label><select name="procedimento_id">
+{% for p in procs %}<option value="{{ p.id }}" {{ 'selected' if p.tipo_equipamento and p.tipo_equipamento in eq.descricao }}>[{{ TIPOS[p.tipo] }}] {{ p.codigo }} - {{ p.nome }}</option>{% endfor %}</select></div>
+<div style="flex:0"><button class="btn verde">Iniciar laudo</button></div></form>
+<h2>Histórico</h2>
+<table class="lista"><tr><th>Nº</th><th>Tipo</th><th>Execução</th><th>Validade</th><th>Resultado</th><th></th></tr>
+{% for l in laudos %}<tr><td><a href="{{ url_for('laudo_ver', lid=l.id) }}">{{ l.numero or 'rascunho' }}</a></td><td>{{ TIPOS[l.tipo] }}</td><td>{{ l.data_execucao|data }}</td><td>{{ l.validade|data }}</td>
+<td>{% if l.status=='emitido' %}{{ status(l.resultado or '') }}{% else %}<span class="tag">rascunho</span>{% endif %}</td>
+<td>{% if l.status=='emitido' %}<a class="btn peq sec" target="_blank" href="{{ url_for('laudo_pdf', lid=l.id) }}">PDF</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Sem laudos.</td></tr>{% endfor %}</table>
+{% endblock %}

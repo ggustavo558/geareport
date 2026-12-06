@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block titulo %}Configurações{% endblock %}
+{% block corpo %}
+<h1>Configurações</h1>
+<form method="post" enctype="multipart/form-data">
+<div class="cartao"><h2 style="margin-top:0">Empresa (rodapé dos laudos)</h2>
+<div class="linha"><div style="flex:2"><label>Razão social</label><input name="empresa_nome" value="{{ cfg.empresa_nome }}"></div><div><label>CNPJ</label><input name="empresa_cnpj" value="{{ cfg.empresa_cnpj }}"></div></div><br>
+<div class="linha"><div style="flex:2"><label>Endereço</label><input name="empresa_endereco" value="{{ cfg.empresa_endereco }}"></div><div><label>Telefone</label><input name="empresa_telefone" value="{{ cfg.empresa_telefone }}"></div><div><label>E-mail</label><input name="empresa_email" value="{{ cfg.empresa_email }}"></div></div><br>
+<div class="linha"><div><label>Logotipo (PNG/JPG)</label><input type="file" name="logo" accept=".png,.jpg,.jpeg">
+{% if tem_logo %}<img src="{{ url_for('imagem', nome='logo') }}" style="max-height:50px;margin-top:6px;align-self:flex-start"><label style="font-weight:400"><input type="checkbox" name="remover_logo" value="1" style="width:auto"> remover</label>{% endif %}</div></div>
+</div>
+<div class="cartao"><h2 style="margin-top:0">Responsável técnico (assina todos os laudos)</h2>
+<div class="linha"><div style="flex:2"><label>Nome</label><input name="rt_nome" value="{{ cfg.rt_nome }}"></div><div><label>Registro (CREA/CFT)</label><input name="rt_registro" value="{{ cfg.rt_registro }}"></div></div><br>
+<div class="linha"><div><label>Assinatura digitalizada (PNG com fundo transparente, opcional)</label><input type="file" name="assinatura" accept=".png,.jpg,.jpeg">
+{% if tem_ass %}<img src="{{ url_for('imagem', nome='assinatura') }}" style="max-height:50px;margin-top:6px;align-self:flex-start"><label style="font-weight:400"><input type="checkbox" name="remover_assinatura" value="1" style="width:auto"> remover</label>{% endif %}</div></div>
+<p class="muted">Sem imagem, o laudo sai com a linha em branco para assinatura à mão. O técnico executor sempre sai com linha para assinatura física.</p>
+</div>
+<div class="cartao"><h2 style="margin-top:0">Laudos</h2>
+<div class="linha"><div style="flex:3"><label>Pasta onde os PDFs são salvos</label><input name="pasta_laudos" value="{{ cfg.pasta_laudos }}"></div>
+<div><label>Próximo número sequencial</label><input name="proximo_numero" value="{{ cfg.proximo_numero }}"></div></div>
+<p class="muted">Organização: Pasta \ Cliente \ Equipamento - TAG \ Ano \ TIPO_número.pdf. Número = ano + sequencial de 5 dígitos (ex.: 202600154). Use uma pasta do OneDrive/Google Drive para ter cópia automática.</p>
+<div class="linha"><div><label>Regra de decisão padrão para novos procedimentos</label><select name="regra_padrao">{% for k,v in REGRAS.items() %}<option value="{{ k }}" {{ 'selected' if cfg.regra_padrao==k }}>{{ v }}</option>{% endfor %}</select></div></div><br>
+<div><label>Texto padrão de observações (sai em todos os laudos)</label><textarea name="obs_padrao" rows="3">{{ cfg.obs_padrao }}</textarea></div>
+</div>
+<div class="acoes"><button class="btn">Salvar configurações</button><a class="btn sec" href="{{ url_for('backup') }}">Baixar backup do banco de dados</a></div>
+</form>
+{% endblock %}

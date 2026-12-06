@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% block titulo %}Procedimento{% endblock %}
+{% block corpo %}
+<h1>{{ 'Editar procedimento' if pr.id else 'Novo procedimento' }}</h1>
+<form method="post" id="fproc">
+<div class="cartao">
+<div class="linha">
+ <div style="max-width:110px"><label>Código</label><input name="codigo" value="{{ pr.codigo or '' }}"></div>
+ <div style="flex:3"><label>Nome *</label><input name="nome" required value="{{ pr.nome or '' }}" placeholder="CALIBRAÇÃO - MONITOR MULTIPARÂMETRO"></div>
+ <div><label>Tipo de laudo</label><select name="tipo" id="tipo">{% for k,v in TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if pr.tipo==k }}>{{ v }}</option>{% endfor %}</select></div>
+ <div style="max-width:90px"><label>Versão</label><input name="versao" value="{{ pr.versao or '' }}"></div>
+ <div style="max-width:160px"><label>Data da revisão</label><input type="date" name="data_revisao" value="{{ pr.data_revisao or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div style="flex:2"><label>Tipo de equipamento (sugere o procedimento)</label><input name="tipo_equipamento" value="{{ pr.tipo_equipamento or '' }}" placeholder="MONITOR MULTIPARÂMETROS"></div>
+ <div style="max-width:160px"><label>Validade do laudo (meses)</label><input type="number" min="1" name="validade_meses" value="{{ pr.validade_meses or 12 }}"></div>
+ <div style="flex:3"><label>Regra de decisão (calibração)</label><select name="regra">{% for k,v in REGRAS.items() %}<option value="{{ k }}" {{ 'selected' if pr.regra==k }}>{{ v }}</option>{% endfor %}</select></div>
+ <div style="max-width:90px"><label style="font-weight:400"><input type="checkbox" name="ativo" value="1" style="width:auto" {{ 'checked' if pr.ativo }}> Ativo</label></div>
+</div></div>
+
+<div class="dica"><b>Seções:</b>
+<b>Pontos de calibração</b> = valores nominais com várias leituras, incerteza e tolerância por ponto ·
+<b>Leituras com limite</b> = uma leitura por item comparada com um limite (TSE, condições ambientais) — para TSE use o limite automático da NBR IEC 62353, que se ajusta à classe e à parte aplicada do equipamento ·
+<b>Checklist</b> = itens Conforme / Não conforme / N/A (preventiva, inspeção visual).<br>
+<b>Tolerância por ponto:</b> ± valor absoluto, ± % do nominal, o maior entre os dois, ou faixa (mínimo a máximo). A faixa aceitável fica centrada no valor de referência (nominal corrigido pela tendência do padrão).</div>
+<datalist id="grandezas">{% for g in grandezas %}<option value="{{ g }}">{% endfor %}</datalist>
+<div id="secoes"></div>
+<div class="acoes" style="margin-bottom:16px">
+<button type="button" class="btn sec" onclick="novaSec('quant')">+ Pontos de calibração</button>
+<button type="button" class="btn sec" onclick="novaSec('valor')">+ Leituras com limite</button>
+<button type="button" class="btn sec" onclick="novaSec('check')">+ Checklist</button></div>
+<input type="hidden" name="estrutura" id="estrutura">
+<div class="fixo"><a class="btn sec" href="{{ url_for('procedimentos') }}">Cancelar</a><button class="btn">Salvar procedimento</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const EST = {{ pr.estrutura|safe }};
+const IEC = {{ CHAVES_IEC|tojson }};
+const ea = s => String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const br = v => (v===null||v===undefined) ? '' : String(v).replace('.', ',');
+const uid = () => Math.random().toString(36).slice(2,9);
+const box = document.getElementById('secoes');
+const NOMES = {quant:'Pontos de calibração', valor:'Leituras com limite', check:'Checklist'};
+
+function optTol(sel, tipos){ return tipos.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join(''); }
+const TOL_Q = [['abs','± valor'],['pct','± % do nominal'],['maior','maior entre ± valor e ± %'],['faixa','faixa mín. a máx.']];
+const TOL_V = [['info','informativo (sem limite)'],['max','máximo (≤)'],['min','mínimo (≥)'],['faixa','faixa mín. a máx.']];
+
+function linhaItem(tipo, it){
+  if(tipo==='quant') return `<tr data-id="${ea(it.id)}"><td><input data-c="nominal" value="${ea(br(it.nominal))}" style="width:90px"></td>
+   <td><select data-c="tol_tipo">${optTol(it.tol_tipo||'abs',TOL_Q)}</select></td>
+   <td><input data-c="tol_valor" value="${ea(br(it.tol_valor))}" style="width:90px" title="valor ± / % / mínimo"></td>
+   <td><input data-c="tol_valor2" value="${ea(br(it.tol_valor2))}" style="width:90px" title="% (opção 'maior') ou máximo (faixa)"></td>
+   <td><button type="button" class="btn peq verm" onclick="this.closest('tr').remove()">×</button></td></tr>`;
+  if(tipo==='valor') return `<tr data-id="${ea(it.id)}"><td><input data-c="descricao" value="${ea(it.descricao)}"></td>
+   <td><select data-c="auto_iec">${Object.entries(IEC).map(([k,v])=>`<option value="${k}" ${k===(it.auto_iec||'')?'selected':''}>${v}</option>`).join('')}</select></td>
+   <td><select data-c="tol_tipo">${optTol(it.tol_tipo||'info',TOL_V)}</select></td>
+   <td><input data-c="tol_valor" value="${ea(br(it.tol_valor))}" style="width:80px"></td>
+   <td><input data-c="tol_valor2" value="${ea(br(it.tol_valor2))}" style="width:80px"></td>
+   <td><button type="button" class="btn peq verm" onclick="this.closest('tr').remove()">×</button></td></tr>`;
+  return `<tr data-id="${ea(it.id)}"><td><input data-c="descricao" value="${ea(it.descricao)}"></td>
+   <td><button type="button" class="btn peq verm" onclick="this.closest('tr').remove()">×</button></td></tr>`;
+}
+function cabItens(tipo){
+  if(tipo==='quant') return '<tr><th>Valor nominal</th><th>Tipo de tolerância</th><th>± valor / % / mín.</th><th>% / máx.</th><th></th></tr>';
+  if(tipo==='valor') return '<tr><th>Descrição (com unidade)</th><th>Limite automático NBR IEC 62353</th><th>Limite manual</th><th>Valor / mín.</th><th>Máx.</th><th></th></tr>';
+  return '<tr><th>Item do checklist</th><th></th></tr>';
+}
+function novaSec(tipo, s){
+  s = s || {id:uid(), titulo:'', tipo, itens:[], n_leituras:3, resolucao:1, modo:'padrao_fonte'};
+  const d = document.createElement('div'); d.className='ed-sec'; d.dataset.id=s.id; d.dataset.tipo=tipo;
+  let extra = '';
+  if(tipo==='quant') extra = `
+   <div><label>Unidade</label><input data-s="unidade" value="${ea(s.unidade)}" style="width:80px"></div>
+   <div><label>Grandeza do padrão</label><input data-s="grandeza" list="grandezas" value="${ea(s.grandeza)}" style="width:140px"></div>
+   <div><label>Leituras/ponto</label><input type="number" min="1" max="10" data-s="n_leituras" value="${s.n_leituras||3}" style="width:80px"></div>
+   <div><label>Resolução da leitura</label><input data-s="resolucao" value="${ea(br(s.resolucao))}" style="width:90px"></div>
+   <div><label>Quem gera o sinal?</label><select data-s="modo">
+     <option value="padrao_fonte" ${s.modo!=='padrao_medidor'?'selected':''}>Padrão gera (simulador) / equipamento lê</option>
+     <option value="padrao_medidor" ${s.modo==='padrao_medidor'?'selected':''}>Equipamento gera / padrão mede (analisador)</option></select></div>`;
+  d.innerHTML = `<div class="cab"><div style="flex:1 1 100%"><label>${NOMES[tipo]} — título da seção</label><input data-s="titulo" value="${ea(s.titulo)}"></div>${extra}
+   <div><label>&nbsp;</label><span class="acoes"><button type="button" class="btn peq sec" onclick="mover(this,-1)">↑</button><button type="button" class="btn peq sec" onclick="mover(this,1)">↓</button><button type="button" class="btn peq verm" onclick="if(confirm('Remover seção?'))this.closest('.ed-sec').remove()">Remover</button></span></div></div>
+   <table><thead>${cabItens(tipo)}</thead><tbody>${(s.itens||[]).map(it=>linhaItem(tipo,it)).join('')}</tbody></table>
+   <div class="acoes" style="margin-top:6px"><button type="button" class="btn peq sec" onclick="addItem(this)">+ ${tipo==='quant'?'Ponto':'Item'}</button>
+   ${tipo==='quant'?'<button type="button" class="btn peq sec" onclick="gerarPontos(this)">Gerar vários pontos…</button><button type="button" class="btn peq sec" onclick="tolTodos(this)">Mesma tolerância em todos…</button>':''}
+   ${tipo==='check'?'<button type="button" class="btn peq sec" onclick="colarItens(this)">Colar lista…</button>':''}</div>`;
+  box.appendChild(d);
+}
+function addItem(b, it){ const s=b.closest('.ed-sec'); const tb=s.querySelector('tbody');
+  const ult = tb.lastElementChild; it = it || {id:uid()};
+  if(s.dataset.tipo==='quant' && ult && !it.tol_tipo){ it.tol_tipo=ult.querySelector('[data-c=tol_tipo]').value; it.tol_valor=ult.querySelector('[data-c=tol_valor]').value; it.tol_valor2=ult.querySelector('[data-c=tol_valor2]').value; }
+  tb.insertAdjacentHTML('beforeend', linhaItem(s.dataset.tipo, it)); }
+function gerarPontos(b){ const t=prompt('Valores nominais separados por ponto e vírgula (ex.: 60; 120; 240):'); if(!t) return;
+  const tol=prompt('Tolerância ± (valor absoluto) para esses pontos (deixe vazio para preencher depois):','');
+  t.split(';').map(x=>x.trim()).filter(Boolean).forEach(n=>addItem(b,{id:uid(),nominal:n,tol_tipo:'abs',tol_valor:tol||''})); }
+function tolTodos(b){ const tipo=prompt('Tipo: abs, pct, maior ou faixa','abs'); if(!tipo) return; const v=prompt('Valor (± / % / mínimo):'); const v2=prompt('Segundo valor (% para "maior", máximo para "faixa"; vazio se não usar):','');
+  b.closest('.ed-sec').querySelectorAll('tbody tr').forEach(tr=>{tr.querySelector('[data-c=tol_tipo]').value=tipo; tr.querySelector('[data-c=tol_valor]').value=v||''; tr.querySelector('[data-c=tol_valor2]').value=v2||'';}); }
+function colarItens(b){ const t=prompt('Cole os itens, um por linha:'); if(!t) return; t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>addItem(b,{id:uid(),descricao:x.toUpperCase()})); }
+function mover(b,dir){ const s=b.closest('.ed-sec'); if(dir<0 && s.previousElementSibling) box.insertBefore(s,s.previousElementSibling); if(dir>0 && s.nextElementSibling) box.insertBefore(s.nextElementSibling,s); }
+(EST.secoes||[]).forEach(s=>novaSec(s.tipo,s));
+document.getElementById('fproc').addEventListener('submit',()=>{
+  const secoes=[...box.querySelectorAll('.ed-sec')].map(d=>{ const s={id:d.dataset.id, tipo:d.dataset.tipo};
+    d.querySelectorAll('[data-s]').forEach(i=>s[i.dataset.s]=i.value);
+    if(s.n_leituras) s.n_leituras=parseInt(s.n_leituras)||3;
+    if(s.resolucao!==undefined) s.resolucao=s.resolucao.replace(',','.');
+    s.itens=[...d.querySelectorAll('tbody tr')].map(tr=>{const it={id:tr.dataset.id}; tr.querySelectorAll('[data-c]').forEach(i=>{it[i.dataset.c]=i.tagName==='SELECT'?i.value:i.value.replace(',','.');}); if(it.descricao!==undefined) it.descricao=tr.querySelector('[data-c=descricao]').value; return it;});
+    return s;});
+  document.getElementById('estrutura').value=JSON.stringify({secoes});
+});
+</script>
+{% endblock %}

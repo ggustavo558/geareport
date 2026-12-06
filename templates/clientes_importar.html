@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block titulo %}Importar clientes{% endblock %}
+{% block corpo %}
+<h1>Importar clientes do ERP</h1>
+<div class="dica">Envie a planilha exportada do ERP (.xlsx ou .csv). As colunas são reconhecidas pelo nome do cabeçalho:
+<b>Código, Tipo, Nome/Nome fantasia, CPF, Razão social, CNPJ, I.E., Ativo, Telefone, Celular, E-mail, CEP, Logradouro, Número, Complemento, Bairro, Cidade, Estado</b>.
+Clientes que já existem (mesmo código do ERP ou mesmo CNPJ/CPF) são <b>atualizados</b>; os demais são criados. Pode importar quantas vezes quiser, sem duplicar.</div>
+<form method="post" enctype="multipart/form-data" class="cartao acoes">
+<input type="file" name="arquivo" accept=".xlsx,.xlsm,.csv" style="max-width:420px"><button class="btn">Importar</button></form>
+{% endblock %}

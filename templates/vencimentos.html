@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_macros.html" import tag_venc %}{% block titulo %}Vencimentos{% endblock %}
+{% block corpo %}
+<h1>Vencimentos</h1>
+<form class="busca"><label style="align-self:center">Mostrar vencidos e os que vencem nos próximos</label><input type="number" name="dias" value="{{ dias }}" style="width:90px"><label style="align-self:center">dias</label><button class="btn sec">Atualizar</button></form>
+<p class="muted">Considera o último laudo emitido de cada tipo (calibração, preventiva, TSE) para cada equipamento ativo.</p>
+<table class="lista"><tr><th>Cliente</th><th>Equipamento</th><th>Localização</th><th>Tipo</th><th>Último laudo</th><th>Validade</th><th></th></tr>
+{% for v in lista %}<tr><td>{{ v.cliente }}</td><td><a href="{{ url_for('equip_ver', eid=v.equipamento_id) }}">{{ v.equip }}</a> <span class="muted">{{ v.tag or v.serie }}</span></td><td>{{ v.localizacao }}</td><td>{{ TIPOS[v.tipo] }}</td>
+<td><a href="{{ url_for('laudo_ver', lid=v.id) }}">{{ v.numero }}</a></td><td>{{ v.validade|data }} {{ tag_venc(v.dias) }}</td>
+<td><form method="post" action="{{ url_for('laudo_duplicar', lid=v.id) }}"><button class="btn peq verde">Novo laudo</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nenhum vencimento no período.</td></tr>{% endfor %}</table>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import status %}{% block titulo %}Laudo {{ la.numero }}{% endblock %}
+{% block corpo %}
+<div class="acoes" style="justify-content:space-between"><h1>{{ TIPOS[la.tipo] }} Nº {{ la.numero }} {{ status(la.resultado or '') }}</h1>
+<div class="acoes">
+{% if existe %}<a class="btn" target="_blank" href="{{ url_for('laudo_pdf', lid=la.id) }}">Abrir PDF</a>
+<form method="post" action="{{ url_for('laudo_pasta', lid=la.id) }}"><button class="btn sec">Abrir pasta</button></form>{% endif %}
+<form method="post" action="{{ url_for('laudo_reemitir', lid=la.id) }}"><button class="btn sec" title="Gera o PDF de novo com os mesmos dados (ex.: após trocar logo)">Gerar PDF novamente</button></form>
+<form method="post" action="{{ url_for('laudo_revisar', lid=la.id) }}" onsubmit="return confirm('Reabrir este laudo para corrigir? O número será mantido e o PDF substituído ao emitir de novo.')"><button class="btn sec">Corrigir laudo</button></form>
+<form method="post" action="{{ url_for('laudo_duplicar', lid=la.id) }}"><button class="btn verde" title="Novo laudo para o mesmo equipamento e procedimento">Próximo laudo deste equipamento</button></form>
+</div></div>
+<div class="cartao">
+<b>Cliente:</b> {{ eq.cliente }} · <b>Equipamento:</b> <a href="{{ url_for('equip_ver', eid=eq.id) }}">{{ eq.descricao }} {{ eq.tag }}</a> (S/N {{ eq.serie or '—' }}) ·
+<b>Procedimento:</b> {{ la.snap.codigo }} - {{ la.snap.nome }} V{{ la.snap.versao }}<br>
+<b>Técnico:</b> {{ tec.nome if tec else '—' }} · <b>OS:</b> {{ la.os_numero or '—' }} · <b>Execução:</b> {{ la.data_execucao|data }} · <b>Emissão:</b> {{ la.data_emissao|data }} · <b>Validade:</b> {{ la.validade|data }}<br>
+<span class="muted">Arquivo: {{ la.pdf_path }} {% if not existe %}<b class="erro">(não encontrado — use "Gerar PDF novamente")</b>{% endif %}</span>
+</div>
+{% include "_resultado.html" %}
+{% endblock %}
