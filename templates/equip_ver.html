@@ -1,21 +1,106 @@
-{% extends "base.html" %}{% from "_macros.html" import status %}{% block titulo %}{{ eq.descricao }}{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import status, sit_plano, st_os, validade, num_cert %}{% block titulo %}{{ eq.descricao }} {{ eq.tag }}{% endblock %}
+{% block trilha %}Cadastros › <a href="{{ url_for('equipamentos') }}">Equipamentos</a> › <b>{{ eq.descricao }} {{ eq.tag }}</b>{% endblock %}
 {% block corpo %}
-<div class="acoes" style="justify-content:space-between"><h1>{{ eq.descricao }} {{ eq.tag }}</h1>
-<a class="btn sec" href="{{ url_for('equip_form', eid=eq.id) }}">Editar</a></div>
-<div class="cartao">
-<b>Cliente:</b> <a href="{{ url_for('cliente_ver', cid=eq.cliente_id) }}">{{ eq.cliente }}</a> ·
-<b>Fabricante/modelo:</b> {{ eq.fabricante }} {{ eq.modelo }} · <b>Série:</b> {{ eq.serie }} · <b>Patrimônio:</b> {{ eq.patrimonio }} ·
-<b>Localização:</b> {{ eq.localizacao }} · <b>Classe:</b> {{ eq.classe }} · <b>Parte aplicada:</b> {{ eq.parte_aplicada or '—' }}
+<div class="cabecalho"><div><h1>{{ eq.descricao }}</h1>
+<p class="sub">{{ eq.fabricante }} {{ eq.modelo }} · TAG {{ eq.tag or '—' }} · S/N {{ eq.serie or '—' }} · Cliente <a class="link" href="{{ url_for('cliente_ver', cid=eq.cliente_id) }}">{{ eq.cliente }}</a>{% if not eq.ativo %} · <span class="tag t-neutro">inativo</span>{% endif %}</p></div>
+<form method="post" action="{{ url_for('equip_nova_os', eid=eq.id) }}" class="acoes">
+ <select name="procedimento_id" style="width:auto;max-width:440px">
+ {% for p in procs %}<option value="{{ p.id }}">[{{ TIPOS[p.tipo] }}] {{ p.nome }}</option>{% endfor %}
+ {% if todos_procs|length > procs|length %}<optgroup label="Outros procedimentos">{% for p in todos_procs if p.id not in procs|map(attribute='id')|list %}<option value="{{ p.id }}">[{{ TIPOS[p.tipo] }}] {{ p.nome }}</option>{% endfor %}</optgroup>{% endif %}
+ </select><button class="btn">Abrir OS</button></form></div>
+
+<div class="abas" id="abas">
+ <a href="?aba=geral" data-aba="geral">Visão geral</a>
+ <a href="?aba=certificados" data-aba="certificados">Certificados<span class="cont">{{ r.certs|selectattr('status','equalto','vigente')|list|length }}</span></a>
+ <a href="?aba=os" data-aba="os">Ordens de serviço<span class="cont">{{ r.oss|length }}</span></a>
+ <a href="?aba=planos" data-aba="planos">Planos<span class="cont">{{ r.itens|length }}</span></a>
 </div>
-<form method="post" action="{{ url_for('laudo_novo') }}" class="cartao linha">
-<input type="hidden" name="equipamento_id" value="{{ eq.id }}">
-<div style="flex:3"><label>Emitir novo laudo com o procedimento</label><select name="procedimento_id">
-{% for p in procs %}<option value="{{ p.id }}" {{ 'selected' if p.tipo_equipamento and p.tipo_equipamento in eq.descricao }}>[{{ TIPOS[p.tipo] }}] {{ p.codigo }} - {{ p.nome }}</option>{% endfor %}</select></div>
-<div style="flex:0"><button class="btn verde">Iniciar laudo</button></div></form>
-<h2>Histórico</h2>
-<table class="lista"><tr><th>Nº</th><th>Tipo</th><th>Execução</th><th>Validade</th><th>Resultado</th><th></th></tr>
-{% for l in laudos %}<tr><td><a href="{{ url_for('laudo_ver', lid=l.id) }}">{{ l.numero or 'rascunho' }}</a></td><td>{{ TIPOS[l.tipo] }}</td><td>{{ l.data_execucao|data }}</td><td>{{ l.validade|data }}</td>
-<td>{% if l.status=='emitido' %}{{ status(l.resultado or '') }}{% else %}<span class="tag">rascunho</span>{% endif %}</td>
-<td>{% if l.status=='emitido' %}<a class="btn peq sec" target="_blank" href="{{ url_for('laudo_pdf', lid=l.id) }}">PDF</a>{% endif %}</td></tr>
-{% else %}<tr><td colspan="6" class="muted">Sem laudos.</td></tr>{% endfor %}</table>
+
+{# ---------------- VISÃO GERAL ---------------- #}
+<div class="painel-aba" id="aba-geral">
+<div class="grade">
+ <div class="indicador"><div class="rot">Certificados válidos</div><div class="num">{{ r.vigentes_validos|length }}</div></div>
+ <div class="indicador {{ 'destaque' if r.pendentes or r.vencidos }}"><div class="rot">Pendentes (vencidos)</div><div class="num">{{ r.pendentes|length + r.vencidos|length }}</div></div>
+ <div class="indicador"><div class="rot">Em emissão</div><div class="num">{{ r.em_emissao|length }}</div></div>
+ <div class="indicador"><div class="rot">Próxima manutenção</div><div class="num" style="font-size:22px;margin-top:8px">{{ (r.proxima.proxima if r.proxima else '—')|data }}</div>
+  {% if r.proxima %}<div class="muted">{{ r.proxima.plano }}</div>{% endif %}</div>
+</div>
+<div class="duas">
+<div class="cartao"><div class="cabecalho" style="margin-bottom:10px"><h2 style="margin:0">Dados do equipamento</h2><a class="btn peq sec" href="{{ url_for('equip_form', eid=eq.id) }}">Editar</a></div>
+<div class="ficha">
+ <div><span class="r">Cliente</span><span class="v"><a href="{{ url_for('cliente_ver', cid=eq.cliente_id) }}">{{ eq.cliente }}</a></span></div>
+ <div><span class="r">Descrição</span><span class="v">{{ eq.descricao }}</span></div>
+ <div><span class="r">Fabricante</span><span class="v">{{ eq.fabricante or '—' }}</span></div>
+ <div><span class="r">Modelo</span><span class="v">{{ eq.modelo or '—' }}</span></div>
+ <div><span class="r">TAG</span><span class="v">{{ eq.tag or '—' }}</span></div>
+ <div><span class="r">Nº de série</span><span class="v">{{ eq.serie or '—' }}</span></div>
+ <div><span class="r">Patrimônio</span><span class="v">{{ eq.patrimonio or '—' }}</span></div>
+ <div><span class="r">Localização</span><span class="v">{{ eq.localizacao or '—' }}</span></div>
+ <div><span class="r">Classe / parte aplicada</span><span class="v">{{ eq.classe }} / {{ eq.parte_aplicada or '—' }}</span></div>
+ <div><span class="r">Cabo destacável</span><span class="v">{{ eq.cabo_destacavel }}</span></div>
+</div>
+{% if eq.observacoes %}<p class="muted" style="margin-top:12px">{{ eq.observacoes }}</p>{% endif %}
+</div>
+<div class="cartao"><h2>Situação por tipo de serviço</h2>
+<table class="lista"><tr><th>Serviço</th><th>Último certificado</th><th>Validade</th><th>Próxima (plano)</th></tr>
+{% set tipos_vistos = [] %}
+{% for t in ['CAL','PREV','TSE'] %}{% set c = r.atual.get(t) %}{% set its = r.itens|selectattr('tipo','equalto',t)|list %}
+{% if c or its %}<tr><td><b>{{ TIPOS[t] }}</b></td>
+<td>{% if c %}<a href="{{ url_for('cert_ver', cid=c.id) }}">{{ num_cert(c.numero, c.revisao) }}</a><br><span class="muted">{{ c.data_execucao|data }}</span>{% else %}<span class="muted">nenhum</span>{% endif %}</td>
+<td>{% if c %}{{ validade(c.dias) }}{% endif %}</td>
+<td>{% for i in its %}{{ i.proxima|data }} {{ sit_plano(i.situacao) }}<br>{% else %}<span class="muted">sem plano</span>{% endfor %}</td></tr>{% endif %}
+{% endfor %}
+{% if not r.atual and not r.itens %}<tr><td colspan="4" class="muted">Nenhum certificado nem plano ainda. Abra uma OS (botão no topo) ou inclua o equipamento em um plano.</td></tr>{% endif %}
+</table>
+{% if r.em_emissao or r.abertas %}<h2>Em andamento</h2>
+<table class="lista">{% for o in r.em_emissao + r.abertas %}<tr><td><a href="{{ url_for('os_editar', oid=o.id) }}"><b>OS {{ o.numero }}</b></a> · {{ TIPOS[o.tipo] }}</td><td>{{ o.data_prevista|data }}</td><td>{{ st_os(o.status) }}</td></tr>{% endfor %}</table>{% endif %}
+</div></div>
+</div>
+
+{# ---------------- CERTIFICADOS ---------------- #}
+<div class="painel-aba" id="aba-certificados">
+<table class="lista"><tr><th>Nº / revisão</th><th>Tipo</th><th>Execução</th><th>Emissão</th><th>Validade</th><th>Resultado</th><th>Situação</th><th>OS</th><th></th></tr>
+{% for c in r.certs %}<tr class="{{ 'inativo' if c.status=='substituido' }}"><td><a href="{{ url_for('cert_ver', cid=c.id) }}"><b>{{ num_cert(c.numero, c.revisao) }}</b></a></td>
+<td>{{ TIPOS[c.tipo] }}</td><td>{{ c.data_execucao|data }}</td><td>{{ c.data_emissao|data }}</td>
+<td>{{ c.validade|data }}{% if c.status=='vigente' %} {{ validade(c.dias) }}{% endif %}</td><td>{{ status(c.resultado) }}</td>
+<td>{% if c.status=='vigente' %}<span class="tag t-ok">Vigente</span>{% else %}<span class="tag t-neutro">Substituído</span>{% endif %}</td>
+<td>{% if c.os_id %}<a class="link" href="{{ url_for('os_editar', oid=c.os_id) }}">{{ c.os_numero }}</a>{% endif %}</td>
+<td><a class="btn peq sec" target="_blank" href="{{ url_for('cert_pdf', cid=c.id) }}">PDF</a></td></tr>
+{% else %}<tr><td colspan="9" class="muted">Nenhum certificado emitido para este equipamento.</td></tr>{% endfor %}</table>
+</div>
+
+{# ---------------- ORDENS DE SERVIÇO ---------------- #}
+<div class="painel-aba" id="aba-os">
+<div class="dica">A OS é onde o serviço é lançado. Uma OS concluída pode ser <b>reaberta para revisão</b>: o certificado emitido continua valendo até você emitir a nova revisão, que substitui a anterior (as duas ficam no histórico).</div>
+<table class="lista"><tr><th>OS</th><th>Origem</th><th>Procedimento</th><th>Prevista</th><th>Execução</th><th>Técnico</th><th>Situação</th><th>Certificado</th></tr>
+{% for o in r.oss %}<tr><td><a href="{{ url_for('os_editar', oid=o.id) }}"><b>{{ o.numero }}</b></a></td>
+<td>{% if o.plano %}Plano: {{ o.plano }}{% else %}Manual{% endif %}</td><td>{{ o.proc_nome }}</td><td>{{ o.data_prevista|data }}</td><td>{{ o.data_execucao|data }}</td><td>{{ o.tecnico or '' }}</td>
+<td>{{ st_os(o.status) }}</td><td>{{ o.cert_numero or '' }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">Nenhuma OS. Use "Abrir OS" no topo da página.</td></tr>{% endfor %}</table>
+</div>
+
+{# ---------------- PLANOS ---------------- #}
+<div class="painel-aba" id="aba-planos">
+<table class="lista"><tr><th>Plano</th><th>Procedimento</th><th>Periodicidade</th><th>Última execução</th><th>Próxima</th><th>Situação</th><th></th></tr>
+{% for i in r.itens %}<tr><td><a href="{{ url_for('plano_ver', pid=i.plano_id) }}"><b>{{ i.plano }}</b></a></td><td>{{ i.proc_nome }}</td><td>{{ i.periodicidade_meses }} meses</td>
+<td>{% if i.ultimo_cert %}<a class="link" href="{{ url_for('cert_ver', cid=i.ultimo_cert.id) }}">{{ i.ultimo_cert.data_execucao|data }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+<td>{{ i.proxima|data }}</td>
+<td>{% if i.os_aberta %}<a href="{{ url_for('os_editar', oid=i.os_aberta.id) }}">{{ sit_plano(i.situacao) }} {{ i.os_aberta.numero }}</a>{% else %}{{ sit_plano(i.situacao, i.dias) }}{% endif %}</td>
+<td><form method="post" action="{{ url_for('plano_remover_equip', pid=i.plano_id, eid=eq.id) }}" onsubmit="return confirm('Retirar este equipamento do plano?')"><input type="hidden" name="voltar" value="{{ url_for('equip_ver', eid=eq.id, aba='planos') }}"><button class="btn peq perigo">Retirar</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">Este equipamento não está em nenhum plano de manutenção.</td></tr>{% endfor %}</table>
+<div class="cartao" style="margin-top:14px"><form method="post" action="{{ url_for('equip_add_plano', eid=eq.id) }}" class="linha">
+ <div style="flex:3"><label>Incluir em um plano existente</label><select name="plano_id"><option value="">— escolha —</option>{% for p in planos %}<option value="{{ p.id }}">{{ p.nome }} ({{ p.proc_nome }}, a cada {{ p.periodicidade_meses }} meses)</option>{% endfor %}</select></div>
+ <div style="flex:0"><button class="btn">Incluir</button></div>
+ <div style="flex:0"><a class="btn sec" href="{{ url_for('plano_form', cliente_id=eq.cliente_id, equipamento_id=eq.id) }}">Criar plano novo</a></div>
+</form></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const abas=document.querySelectorAll('#abas a');
+function mostra(nome){ abas.forEach(a=>a.classList.toggle('ativa',a.dataset.aba===nome));
+  document.querySelectorAll('.painel-aba').forEach(p=>p.classList.toggle('ativo',p.id==='aba-'+nome)); }
+abas.forEach(a=>a.addEventListener('click',e=>{e.preventDefault(); mostra(a.dataset.aba); history.replaceState(null,'','?aba='+a.dataset.aba);}));
+mostra('{{ aba }}');
+</script>
 {% endblock %}

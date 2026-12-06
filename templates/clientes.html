@@ -1,12 +1,12 @@
-{% extends "base.html" %}{% block titulo %}Clientes{% endblock %}
+{% extends "base.html" %}{% block titulo %}Clientes{% endblock %}{% block trilha %}Cadastros › <b>Clientes</b>{% endblock %}
 {% block corpo %}
-<div class="acoes" style="justify-content:space-between"><h1>Clientes</h1>
-<div class="acoes"><a class="btn sec" href="{{ url_for('clientes_importar') }}">Importar do ERP</a><a class="btn" href="{{ url_for('cliente_form') }}">+ Novo cliente</a></div></div>
+<div class="cabecalho"><div><h1>Clientes</h1><p class="sub">{{ clientes|length }} cadastrado(s)</p></div>
+<div class="acoes"><a class="btn sec" href="{{ url_for('clientes_importar') }}">Importar do ERP</a><a class="btn" href="{{ url_for('cliente_form') }}">Novo cliente</a></div></div>
 <form class="busca"><input name="q" value="{{ q }}" placeholder="Buscar por nome, CNPJ/CPF, código ou cidade"><button class="btn sec">Buscar</button></form>
-<table class="lista"><tr><th>Cód. ERP</th><th>Nome</th><th>CNPJ/CPF</th><th>Cidade</th><th>Equip.</th><th></th></tr>
-{% for c in clientes %}<tr{% if not c.ativo %} style="opacity:.5"{% endif %}><td>{{ c.codigo_erp }}</td>
+<table class="lista"><tr><th>Cód. ERP</th><th>Nome</th><th>CNPJ/CPF</th><th>Cidade</th><th>Equip.</th><th>OS em andamento</th><th></th></tr>
+{% for c in clientes %}<tr class="{{ 'inativo' if not c.ativo }}"><td>{{ c.codigo_erp }}</td>
 <td><a href="{{ url_for('cliente_ver', cid=c.id) }}"><b>{{ c.nome }}</b></a>{% if c.razao_social and c.razao_social!=c.nome %}<br><span class="muted">{{ c.razao_social }}</span>{% endif %}</td>
-<td>{{ c.documento }}</td><td>{{ c.cidade }}{% if c.uf %}/{{ c.uf }}{% endif %}</td><td>{{ c.n_equip }}</td>
-<td class="acoes"><a class="btn peq sec" href="{{ url_for('equip_form', cliente_id=c.id) }}">+ Equip.</a><a class="btn peq sec" href="{{ url_for('cliente_form', cid=c.id) }}">Editar</a></td></tr>
-{% else %}<tr><td colspan="6" class="muted">Nenhum cliente. Cadastre ou importe a planilha do ERP.</td></tr>{% endfor %}</table>
+<td>{{ c.documento }}</td><td>{{ c.cidade }}{% if c.uf %}/{{ c.uf }}{% endif %}</td><td class="n">{{ c.n_equip }}</td><td class="n">{{ c.n_os or '' }}</td>
+<td class="acoes"><a class="btn peq sec" href="{{ url_for('equip_form', cliente_id=c.id) }}">+ Equipamento</a><a class="btn peq sec" href="{{ url_for('cliente_form', cid=c.id) }}">Editar</a></td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nenhum cliente. Cadastre ou importe a planilha do ERP.</td></tr>{% endfor %}</table>
 {% endblock %}

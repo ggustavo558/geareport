@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block titulo %}Plano{% endblock %}{% block trilha %}Manutenção › <a href="{{ url_for('planos') }}">Planos</a> › <b>{{ pl.nome or 'Novo plano' }}</b>{% endblock %}
+{% block corpo %}
+<h1>{{ 'Editar plano' if pl.id else 'Novo plano de manutenção' }}</h1><br>
+<form method="post" id="fplano">
+<div class="cartao">
+<div class="linha">
+ <div style="flex:3"><label>Nome do plano *</label><input name="nome" required value="{{ pl.nome or '' }}" placeholder="Ex.: Calibração anual - monitores - Hospital X"></div>
+ <div style="flex:2"><label>Cliente (opcional: deixe vazio para vários clientes)</label><select name="cliente_id" id="cliente"><option value="">Vários clientes</option>
+ {% for c in clientes %}<option value="{{ c.id }}" {{ 'selected' if c.id|string == pl.cliente_id|string }}>{{ c.nome }}</option>{% endfor %}</select></div>
+</div><br>
+<div class="linha">
+ <div style="flex:3"><label>Procedimento *</label><select name="procedimento_id" id="proc" required><option value="">— escolha —</option>
+ {% for p in procs %}<option value="{{ p.id }}" data-eq="{{ p.tipo_equipamento }}" {{ 'selected' if p.id|string == pl.procedimento_id|string }}>[{{ TIPOS[p.tipo] }}] {{ p.codigo }} - {{ p.nome }} / V{{ p.versao }}</option>{% endfor %}</select></div>
+ <div><label>Periodicidade (meses)</label><input type="number" min="1" name="periodicidade_meses" value="{{ pl.periodicidade_meses or 12 }}"></div>
+ <div><label>Antecedência para abrir OS (dias)</label><input type="number" min="0" name="antecedencia_dias" value="{{ pl.antecedencia_dias if pl.antecedencia_dias is not none else 30 }}"></div>
+ <div><label>Primeira execução prevista</label><input type="date" name="data_inicio" value="{{ pl.data_inicio or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div style="flex:3"><label>Observações</label><input name="observacoes" value="{{ pl.observacoes or '' }}"></div>
+ <div style="flex:2"><label class="marcar"><input type="checkbox" name="gerar_auto" value="1" {{ 'checked' if pl.gerar_auto }}> Abrir OS automaticamente quando faltar o prazo de antecedência</label></div>
+ <div style="flex:0;min-width:90px"><label class="marcar"><input type="checkbox" name="ativo" value="1" {{ 'checked' if pl.ativo }}> Ativo</label></div>
+</div>
+<p class="muted" style="margin-bottom:0">A próxima data de cada equipamento é calculada a partir da última execução certificada com este procedimento (manual ou pelo plano). Sem histórico, vale a "primeira execução prevista".</p>
+</div>
+
+<div class="cartao">
+<div class="cabecalho" style="margin-bottom:10px"><h2 style="margin:0">Equipamentos do plano <span class="muted" id="contagem"></span></h2>
+<div class="acoes"><input id="filtro" placeholder="Filtrar lista" style="width:220px"><label class="marcar"><input type="checkbox" id="compat"> só compatíveis com o procedimento</label>
+<button type="button" class="btn peq sec" onclick="marcarTodos(true)">Marcar visíveis</button><button type="button" class="btn peq sec" onclick="marcarTodos(false)">Desmarcar visíveis</button></div></div>
+<table class="lista" id="teq"><tr><th></th><th>Equipamento</th><th>Cliente</th><th>TAG</th><th>Série</th><th>Localização</th></tr>
+{% for e in equips %}<tr data-cli="{{ e.cliente_id }}" data-desc="{{ e.descricao }}" data-txt="{{ (e.descricao ~ ' ' ~ e.tag ~ ' ' ~ e.serie ~ ' ' ~ e.localizacao ~ ' ' ~ e.fabricante ~ ' ' ~ e.modelo ~ ' ' ~ e.cliente)|lower }}">
+<td><input type="checkbox" name="equipamentos" value="{{ e.id }}" {{ 'checked' if e.id in marcados }}></td>
+<td><b>{{ e.descricao }}</b><br><span class="muted">{{ e.fabricante }} {{ e.modelo }}</span></td><td>{{ e.cliente }}</td><td>{{ e.tag }}</td><td>{{ e.serie }}</td><td>{{ e.localizacao }}</td></tr>{% endfor %}
+</table></div>
+<div class="fixo"><a class="btn sec" href="{{ url_for('plano_ver', pid=pl.id) if pl.id else url_for('planos') }}">Cancelar</a><button class="btn">Salvar plano</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const linhas=[...document.querySelectorAll('#teq tr[data-cli]')], cli=document.getElementById('cliente'), proc=document.getElementById('proc');
+function filtra(){ const c=cli.value, t=document.getElementById('filtro').value.toLowerCase(), so=document.getElementById('compat').checked;
+  const peq=(proc.selectedOptions[0]||{}).dataset?.eq||''; let vis=0;
+  linhas.forEach(tr=>{ let ok=(!c||tr.dataset.cli===c)&&(!t||tr.dataset.txt.includes(t));
+    if(so && peq){ const d=tr.dataset.desc; const p1=peq.split(' ')[0]; ok = ok && (d.includes(peq)||peq.includes(d)||d.split(' ')[0]===p1); }
+    const marcado=tr.querySelector('input').checked; tr.style.display=(ok||marcado)?'':'none'; if(ok||marcado) vis++; });
+  conta(); }
+function conta(){ document.getElementById('contagem').textContent='('+linhas.filter(tr=>tr.querySelector('input').checked).length+' selecionados)'; }
+function marcarTodos(v){ linhas.forEach(tr=>{ if(tr.style.display!=='none') tr.querySelector('input').checked=v; }); conta(); }
+['change','input'].forEach(ev=>{ cli.addEventListener(ev,filtra); proc.addEventListener(ev,filtra); document.getElementById('filtro').addEventListener(ev,filtra); document.getElementById('compat').addEventListener(ev,filtra); });
+document.getElementById('teq').addEventListener('change',conta);
+filtra();
+</script>
+{% endblock %}

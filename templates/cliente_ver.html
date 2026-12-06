@@ -1,15 +1,31 @@
-{% extends "base.html" %}{% from "_macros.html" import status %}{% block titulo %}{{ cli.nome }}{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import status, sit_plano, st_os, num_cert %}{% block titulo %}{{ cli.nome }}{% endblock %}
+{% block trilha %}Cadastros › <a href="{{ url_for('clientes') }}">Clientes</a> › <b>{{ cli.nome }}</b>{% endblock %}
 {% block corpo %}
-<div class="acoes" style="justify-content:space-between"><h1>{{ cli.nome }}</h1>
-<div class="acoes"><a class="btn sec" href="{{ url_for('cliente_form', cid=cli.id) }}">Editar cliente</a><a class="btn" href="{{ url_for('equip_form', cliente_id=cli.id) }}">+ Equipamento</a><a class="btn verde" href="{{ url_for('laudo_novo', cliente_id=cli.id) }}">+ Novo laudo</a></div></div>
-<div class="cartao muted">{{ cli.razao_social }} · {{ cli.documento }} · {{ cli.logradouro }} {{ cli.numero }} {{ cli.bairro }} · {{ cli.cidade }}/{{ cli.uf }} · {{ cli.telefone }} · {{ cli.email }}</div>
+<div class="cabecalho"><div><h1>{{ cli.nome }}</h1><p class="sub">{{ cli.razao_social }}{% if cli.documento %} · {{ cli.documento }}{% endif %}</p></div>
+<div class="acoes"><a class="btn sec" href="{{ url_for('cliente_form', cid=cli.id) }}">Editar cliente</a><a class="btn sec" href="{{ url_for('plano_form', cliente_id=cli.id) }}">Novo plano</a><a class="btn" href="{{ url_for('equip_form', cliente_id=cli.id) }}">Novo equipamento</a></div></div>
+<div class="cartao ficha">
+ <div><span class="r">Endereço</span><span class="v">{{ cli.logradouro }} {{ cli.numero }} {{ cli.complemento }}</span></div>
+ <div><span class="r">Bairro / cidade</span><span class="v">{{ cli.bairro }} · {{ cli.cidade }}/{{ cli.uf }}</span></div>
+ <div><span class="r">Contato</span><span class="v">{{ cli.telefone }} {{ cli.email }}</span></div>
+</div>
 <h2>Equipamentos ({{ equips|length }})</h2>
-<table class="lista"><tr><th>Descrição</th><th>Fabricante / modelo</th><th>TAG</th><th>Série</th><th>Patrimônio</th><th>Localização</th><th>Classe / PA</th><th></th></tr>
-{% for e in equips %}<tr{% if not e.ativo %} style="opacity:.5"{% endif %}><td><a href="{{ url_for('equip_ver', eid=e.id) }}"><b>{{ e.descricao }}</b></a></td><td>{{ e.fabricante }} {{ e.modelo }}</td><td>{{ e.tag }}</td><td>{{ e.serie }}</td><td>{{ e.patrimonio }}</td><td>{{ e.localizacao }}</td><td>{{ e.classe }} / {{ e.parte_aplicada or '—' }}</td>
-<td class="acoes"><a class="btn peq verde" href="{{ url_for('laudo_novo', equipamento_id=e.id) }}">Laudo</a><a class="btn peq sec" href="{{ url_for('equip_form', eid=e.id) }}">Editar</a></td></tr>
-{% else %}<tr><td colspan="8" class="muted">Nenhum equipamento cadastrado.</td></tr>{% endfor %}</table>
-<h2>Laudos</h2>
-<table class="lista"><tr><th>Nº</th><th>Tipo</th><th>Equipamento</th><th>Execução</th><th>Validade</th><th>Resultado</th></tr>
-{% for l in laudos %}<tr><td><a href="{{ url_for('laudo_ver', lid=l.id) }}">{{ l.numero or 'rascunho' }}</a></td><td>{{ TIPOS[l.tipo] }}</td><td>{{ l.equip }} {{ l.tag }}</td><td>{{ l.data_execucao|data }}</td><td>{{ l.validade|data }}</td><td>{% if l.status=='emitido' %}{{ status(l.resultado or '') }}{% else %}<span class="tag">rascunho</span>{% endif %}</td></tr>
-{% else %}<tr><td colspan="6" class="muted">Nenhum laudo.</td></tr>{% endfor %}</table>
+<table class="lista"><tr><th>Descrição</th><th>Fabricante / modelo</th><th>TAG</th><th>Série</th><th>Localização</th><th>Próxima</th><th>Situação</th></tr>
+{% for e in equips %}<tr class="{{ 'inativo' if not e.ativo }}"><td><a href="{{ url_for('equip_ver', eid=e.id) }}"><b>{{ e.descricao }}</b></a></td><td>{{ e.fabricante }} {{ e.modelo }}</td><td>{{ e.tag }}</td><td>{{ e.serie }}</td><td>{{ e.localizacao }}</td>
+<td>{{ (e.sit.proxima if e.sit else '')|data }}</td><td>{{ sit_plano(e.sit.situacao if e.sit else None) }}{% if e.sit and e.sit.os and e.sit.situacao != 'os_aberta' %} <span class="tag t-info">{{ e.sit.os }} OS aberta(s)</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nenhum equipamento cadastrado.</td></tr>{% endfor %}</table>
+<div class="duas">
+<div><h2>Planos de manutenção</h2>
+<table class="lista"><tr><th>Plano</th><th>Procedimento</th><th>Equip.</th></tr>
+{% for p in planos %}<tr class="{{ 'inativo' if not p.ativo }}"><td><a href="{{ url_for('plano_ver', pid=p.id) }}"><b>{{ p.nome }}</b></a><br><span class="muted">a cada {{ p.periodicidade_meses }} meses</span></td><td>{{ p.proc_nome }}</td><td class="n">{{ p.n }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">Nenhum plano para este cliente.</td></tr>{% endfor %}</table>
+<h2>OS em andamento</h2>
+<table class="lista"><tr><th>OS</th><th>Equipamento</th><th>Prevista</th><th>Situação</th></tr>
+{% for o in oss %}<tr><td><a href="{{ url_for('os_editar', oid=o.id) }}"><b>{{ o.numero }}</b></a></td><td>{{ o.equip }} {{ o.tag }}</td><td>{{ o.data_prevista|data }}</td><td>{{ st_os(o.status) }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nenhuma.</td></tr>{% endfor %}</table></div>
+<div><h2>Certificados vigentes</h2>
+<table class="lista"><tr><th>Nº</th><th>Tipo</th><th>Equipamento</th><th>Validade</th><th>Resultado</th></tr>
+{% for ce in certs %}<tr><td><a href="{{ url_for('cert_ver', cid=ce.id) }}"><b>{{ num_cert(ce.numero, ce.revisao) }}</b></a></td><td>{{ TIPOS[ce.tipo] }}</td><td>{{ ce.equip }} {{ ce.tag }}</td><td>{{ ce.validade|data }}</td><td>{{ status(ce.resultado) }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Nenhum certificado.</td></tr>{% endfor %}</table>
+<p><a class="link" href="{{ url_for('certificados', cliente_id=cli.id) }}">Consultar todos os certificados deste cliente →</a></p></div>
+</div>
 {% endblock %}

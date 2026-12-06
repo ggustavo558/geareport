@@ -1,12 +1,12 @@
-{% extends "base.html" %}{% block titulo %}Cliente{% endblock %}
+{% extends "base.html" %}{% block titulo %}Cliente{% endblock %}{% block trilha %}Cadastros › <a href="{{ url_for('clientes') }}">Clientes</a> › <b>{{ cli.nome or 'Novo' }}</b>{% endblock %}
 {% block corpo %}
-<h1>{{ 'Editar cliente' if cli.id else 'Novo cliente' }}</h1>
+<h1>{{ 'Editar cliente' if cli.id else 'Novo cliente' }}</h1><br>
 <form method="post" class="cartao">
 <div class="linha">
  <div style="max-width:120px"><label>Código ERP</label><input name="codigo_erp" value="{{ cli.codigo_erp or '' }}"></div>
  <div style="max-width:90px"><label>Tipo</label><select name="tipo"><option {{ 'selected' if cli.tipo=='PJ' }}>PJ</option><option {{ 'selected' if cli.tipo=='PF' }}>PF</option></select></div>
  <div><label>Nome / nome fantasia *</label><input name="nome" required value="{{ cli.nome or '' }}"></div>
- <div><label>Razão social (sai no laudo)</label><input name="razao_social" value="{{ cli.razao_social or '' }}"></div>
+ <div><label>Razão social (sai no certificado)</label><input name="razao_social" value="{{ cli.razao_social or '' }}"></div>
 </div><br>
 <div class="linha">
  <div><label>CNPJ / CPF</label><input name="documento" value="{{ cli.documento or '' }}"></div>
@@ -24,7 +24,7 @@
  <div><label>Bairro</label><input name="bairro" value="{{ cli.bairro or '' }}"></div>
  <div><label>Cidade</label><input name="cidade" value="{{ cli.cidade or '' }}"></div>
  <div style="max-width:80px"><label>UF</label><input name="uf" maxlength="2" value="{{ cli.uf or '' }}"></div>
- <div style="max-width:120px"><label>&nbsp;</label><label style="font-weight:400"><input type="checkbox" name="ativo" value="1" style="width:auto" {{ 'checked' if cli.ativo }}> Ativo</label></div>
+ <div style="max-width:120px"><label class="marcar"><input type="checkbox" name="ativo" value="1" {{ 'checked' if cli.ativo }}> Ativo</label></div>
 </div><br>
 <div class="acoes"><button class="btn">Salvar</button><a class="btn sec" href="{{ url_for('clientes') }}">Cancelar</a></div>
 </form>

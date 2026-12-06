@@ -1,25 +1,49 @@
+{% from "_macros.html" import icone %}
 <!doctype html>
-<html lang="pt-br"><head><meta charset="utf-8"><title>{% block titulo %}Laudos{% endblock %} · G&amp;A Report</title>
+<html lang="pt-br"><head><meta charset="utf-8"><title>{% block titulo %}Painel{% endblock %} · G&amp;A Report</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/icone.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ VERSAO }}"></head>
 <body>
-<header><div class="marca">G&amp;A Report <span style="font-weight:400;font-size:12px;opacity:.75">G&amp;A MEDTECH</span></div>
-<nav>
 {% set ep = request.endpoint or '' %}
-<a href="{{ url_for('inicio') }}" class="{{ 'ativo' if ep=='inicio' }}">Início</a>
-<a href="{{ url_for('laudo_novo') }}" class="{{ 'ativo' if ep=='laudo_novo' }}">+ Novo laudo</a>
-<a href="{{ url_for('laudos') }}" class="{{ 'ativo' if ep.startswith('laudo') and ep!='laudo_novo' }}">Laudos</a>
-<a href="{{ url_for('clientes') }}" class="{{ 'ativo' if ep.startswith('cliente') }}">Clientes</a>
-<a href="{{ url_for('equipamentos') }}" class="{{ 'ativo' if ep.startswith('equip') }}">Equipamentos</a>
-<a href="{{ url_for('vencimentos') }}" class="{{ 'ativo' if ep=='vencimentos' }}">Vencimentos</a>
-<a href="{{ url_for('padroes') }}" class="{{ 'ativo' if ep.startswith('padr') }}">Padrões</a>
-<a href="{{ url_for('procedimentos') }}" class="{{ 'ativo' if ep.startswith('proc') }}">Procedimentos</a>
-<a href="{{ url_for('tecnicos') }}" class="{{ 'ativo' if ep=='tecnicos' }}">Técnicos</a>
-<a href="{{ url_for('config') }}" class="{{ 'ativo' if ep=='config' }}">Configurações</a>
-</nav></header>
-<main>
-{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
-{% block corpo %}{% endblock %}
-</main>
+{% set menu = {
+  'inicio':'painel',
+  'clientes':'clientes','cliente_form':'clientes','cliente_ver':'clientes','clientes_importar':'clientes',
+  'equipamentos':'equipamentos','equip_form':'equipamentos','equip_ver':'equipamentos',
+  'padroes':'padroes','padrao_form':'padroes',
+  'planos':'planos','plano_form':'planos','plano_ver':'planos',
+  'os_lista':'os','os_nova':'os','os_editar':'os',
+  'certificados':'certificados','cert_ver':'certificados',
+  'procedimentos':'procedimentos','proc_form':'procedimentos',
+  'config_cert':'config_cert','config_empresa':'empresa','usuarios':'usuarios'}.get(ep, '') %}
+<aside class="lateral">
+  <a class="logo" href="{{ url_for('inicio') }}" title="Painel"><img src="{{ url_for('static', filename='img/logo_branca.png') }}" alt="G&amp;A MEDTECH"></a>
+  <nav>
+    <a href="{{ url_for('inicio') }}" class="{{ 'ativo' if menu=='painel' }}">{{ icone('painel') }} Painel</a>
+    <div class="grupo">Cadastros</div>
+    <a href="{{ url_for('clientes') }}" class="{{ 'ativo' if menu=='clientes' }}">{{ icone('clientes') }} Clientes</a>
+    <a href="{{ url_for('equipamentos') }}" class="{{ 'ativo' if menu=='equipamentos' }}">{{ icone('equipamentos') }} Equipamentos</a>
+    <a href="{{ url_for('padroes') }}" class="{{ 'ativo' if menu=='padroes' }}">{{ icone('padroes') }} Padrões</a>
+    <div class="grupo">Manutenção</div>
+    <a href="{{ url_for('planos') }}" class="{{ 'ativo' if menu=='planos' }}">{{ icone('planos') }} Planos de manutenção</a>
+    <a href="{{ url_for('os_lista') }}" class="{{ 'ativo' if menu=='os' }}">{{ icone('os') }} Ordens de serviço</a>
+    <div class="grupo">Certificados</div>
+    <a href="{{ url_for('certificados') }}" class="{{ 'ativo' if menu=='certificados' }}">{{ icone('certificados') }} Consultar certificados</a>
+    <a href="{{ url_for('procedimentos') }}" class="{{ 'ativo' if menu=='procedimentos' }}">{{ icone('procedimentos') }} Procedimentos modelo</a>
+    <a href="{{ url_for('config_cert') }}" class="{{ 'ativo' if menu=='config_cert' }}">{{ icone('config') }} Configurações</a>
+    <div class="grupo">Configurações e usuários</div>
+    <a href="{{ url_for('config_empresa') }}" class="{{ 'ativo' if menu=='empresa' }}">{{ icone('empresa') }} Empresa</a>
+    <a href="{{ url_for('usuarios') }}" class="{{ 'ativo' if menu=='usuarios' }}">{{ icone('usuarios') }} Usuários</a>
+  </nav>
+  <div class="versao">G&amp;A Report · versão {{ VERSAO }}</div>
+</aside>
+<div class="principal">
+  <div class="topo"><div class="trilha">{% block trilha %}<b>Painel</b>{% endblock %}</div>
+    <div class="acoes"><a class="btn" href="{{ url_for('os_nova') }}">{{ icone('mais') }} Nova OS</a></div></div>
+  <main>
+  {% with fl = get_flashed_messages(with_categories=true) %}{% for cat, m in fl %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+  {% block corpo %}{% endblock %}
+  </main>
+</div>
 {% block scripts %}{% endblock %}
 </body></html>

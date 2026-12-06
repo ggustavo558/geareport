@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import sit_plano, num_cert %}{% block titulo %}{{ pl.nome }}{% endblock %}
+{% block trilha %}Manutenção › <a href="{{ url_for('planos') }}">Planos</a> › <b>{{ pl.nome }}</b>{% endblock %}
+{% block corpo %}
+<div class="cabecalho"><div><h1>{{ pl.nome }}{% if not pl.ativo %} <span class="tag t-neutro">inativo</span>{% endif %}</h1>
+<p class="sub">{{ TIPOS[pl.tipo] }} · {{ pl.proc_codigo }} - {{ pl.proc_nome }} V{{ pl.proc_versao }} · a cada {{ pl.periodicidade_meses }} meses · OS abertas com {{ pl.antecedencia_dias }} dias de antecedência{% if pl.gerar_auto %} (automático){% endif %} · {{ pl.cliente or 'vários clientes' }}</p></div>
+<div class="acoes"><a class="btn sec" href="{{ url_for('plano_form', pid=pl.id) }}">Editar plano / equipamentos</a>
+<form method="post" action="{{ url_for('plano_gerar', pid=pl.id) }}"><button class="btn">Abrir OS dos vencidos e a programar</button></form></div></div>
+{% if pl.observacoes %}<div class="dica">{{ pl.observacoes }}</div>{% endif %}
+<div class="grade">
+ <div class="indicador {{ 'destaque' if itens|selectattr('situacao','equalto','vencido')|list }}"><div class="rot">Vencidos</div><div class="num">{{ itens|selectattr('situacao','equalto','vencido')|list|length }}</div></div>
+ <div class="indicador"><div class="rot">A programar</div><div class="num">{{ itens|selectattr('situacao','equalto','programar')|list|length }}</div></div>
+ <div class="indicador"><div class="rot">Com OS aberta</div><div class="num">{{ itens|selectattr('situacao','equalto','os_aberta')|list|length }}</div></div>
+ <div class="indicador"><div class="rot">Em dia</div><div class="num">{{ itens|selectattr('situacao','equalto','em_dia')|list|length }}</div></div>
+</div>
+<form method="post" action="{{ url_for('plano_gerar', pid=pl.id) }}">
+<input type="hidden" name="modo" value="selecionados">
+<table class="lista"><tr><th><input type="checkbox" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)"></th><th>Equipamento</th><th>Cliente</th><th>Localização</th><th>Última execução</th><th>Próxima</th><th>Situação</th></tr>
+{% for i in itens %}<tr><td>{% if not i.os_aberta %}<input type="checkbox" class="sel" name="equipamentos" value="{{ i.equipamento_id }}">{% endif %}</td>
+<td><a href="{{ url_for('equip_ver', eid=i.equipamento_id) }}"><b>{{ i.equip }}</b> {{ i.tag or i.serie }}</a></td><td>{{ i.cliente }}</td><td>{{ i.localizacao }}</td>
+<td>{% if i.ultimo_cert %}<a class="link" href="{{ url_for('cert_ver', cid=i.ultimo_cert.id) }}">{{ i.ultimo_cert.data_execucao|data }}</a> <span class="muted">{{ num_cert(i.ultimo_cert.numero, i.ultimo_cert.revisao) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+<td>{{ i.proxima|data }}</td>
+<td>{% if i.os_aberta %}<a href="{{ url_for('os_editar', oid=i.os_aberta.id) }}">{{ sit_plano(i.situacao) }} {{ i.os_aberta.numero }}</a>{% else %}{{ sit_plano(i.situacao, i.dias) }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nenhum equipamento no plano. Use "Editar plano / equipamentos".</td></tr>{% endfor %}</table>
+{% if itens %}<div class="acoes" style="margin-top:10px"><button class="btn sec">Abrir OS para os selecionados (antecipar)</button></div>{% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block titulo %}Configurações de certificado{% endblock %}{% block trilha %}Certificados › <b>Configurações</b>{% endblock %}
+{% block corpo %}
+<h1>Configurações de certificado</h1><p class="sub">Numeração, pasta dos PDFs e textos padrão. Logo e dados da empresa ficam em <a class="link" href="{{ url_for('config_empresa') }}">Empresa</a>; responsável técnico em <a class="link" href="{{ url_for('usuarios') }}">Usuários</a>.</p>
+<form method="post">
+<div class="cartao"><h2>Numeração</h2>
+<div class="linha">
+ <div><label>Próximo nº de certificado (sequencial)</label><input name="proximo_numero" value="{{ cfg.proximo_numero }}"></div>
+ <div><label>Próximo nº de OS (sequencial)</label><input name="proximo_os" value="{{ cfg.proximo_os }}"></div>
+</div>
+<p class="muted">Formato: ano + 5 dígitos (ex.: 202600154). Cada revisão mantém o número e acrescenta "Rev. 01", "Rev. 02"... O nº da OS também pode ser digitado na própria OS (ex.: o número do ERP).</p></div>
+<div class="cartao"><h2>Arquivos</h2>
+<div class="linha"><div><label>Pasta onde os PDFs são salvos</label><input name="pasta_laudos" value="{{ cfg.pasta_laudos }}"></div></div>
+<p class="muted">Organização: Pasta \ Cliente \ Equipamento - TAG \ Ano \ TIPO_número.pdf (revisões: TIPO_número_R01.pdf). Uma pasta do OneDrive/Google Drive dá cópia automática.</p></div>
+<div class="cartao"><h2>Padrões para novos procedimentos e certificados</h2>
+<div class="linha">
+ <div style="max-width:220px"><label>Validade padrão (meses)</label><input type="number" min="1" name="validade_padrao_meses" value="{{ cfg.validade_padrao_meses or 12 }}"></div>
+ <div style="flex:3"><label>Regra de decisão padrão</label><select name="regra_padrao">{% for k,v in REGRAS.items() %}<option value="{{ k }}" {{ 'selected' if cfg.regra_padrao==k }}>{{ v }}</option>{% endfor %}</select></div>
+</div><br>
+<div><label>Texto padrão de observações (sai em todos os certificados)</label><textarea name="obs_padrao" rows="4">{{ cfg.obs_padrao }}</textarea></div></div>
+<div class="acoes"><button class="btn">Salvar</button><a class="btn sec" href="{{ url_for('procedimentos') }}">Editar procedimentos modelo</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block titulo %}Usuários{% endblock %}{% block trilha %}Configurações › <b>Usuários</b>{% endblock %}
+{% block corpo %}
+<h1>Usuários</h1><p class="sub">Quem assina os certificados. Não há login por usuário: o sistema roda só no seu computador.</p>
+<form method="post" enctype="multipart/form-data" class="cartao"><input type="hidden" name="acao" value="rt">
+<h2>Responsável técnico (assina todos os certificados)</h2>
+<div class="linha"><div style="flex:2"><label>Nome</label><input name="rt_nome" value="{{ cfg.rt_nome }}"></div><div><label>Registro (CREA/CFT)</label><input name="rt_registro" value="{{ cfg.rt_registro }}"></div></div><br>
+<div class="linha" style="align-items:center">
+ {% if tem_ass %}<div style="flex:0 0 auto;min-width:0"><img src="{{ url_for('imagem', nome='assinatura') }}" style="height:46px;border:1px solid var(--borda);padding:4px;border-radius:6px;background:#fff"></div>{% endif %}
+ <div><label>Assinatura digitalizada (PNG com fundo transparente, opcional)</label><input type="file" name="assinatura" accept=".png,.jpg,.jpeg">
+ {% if tem_ass %}<label class="marcar"><input type="checkbox" name="remover_assinatura" value="1"> remover assinatura</label>{% endif %}</div>
+ <div style="flex:0"><button class="btn">Salvar</button></div></div>
+<p class="muted" style="margin-bottom:0">Sem imagem, o certificado sai com a linha em branco para assinatura à mão.</p>
+</form>
+<div class="cartao"><h2>Técnicos executores</h2>
+<p class="muted">Aparecem no certificado só como executores, com linha para assinatura física.</p>
+<form method="post" class="linha"><div style="flex:3"><label>Nome</label><input name="nome" required></div><div><label>Registro (opcional)</label><input name="registro"></div><div style="flex:0"><button class="btn">Adicionar</button></div></form><br>
+<table class="lista"><tr><th>Nome</th><th>Registro</th><th>Situação</th><th></th></tr>
+{% for t in tecnicos %}<tr><form method="post"><input type="hidden" name="id" value="{{ t.id }}">
+<td><input name="nome" value="{{ t.nome }}"></td><td><input name="registro" value="{{ t.registro or '' }}"></td>
+<td><select name="ativo"><option value="1" {{ 'selected' if t.ativo }}>Ativo</option><option value="0" {{ 'selected' if not t.ativo }}>Inativo</option></select></td>
+<td><button class="btn peq sec">Salvar</button></td></form></tr>
+{% else %}<tr><td colspan="4" class="muted">Nenhum técnico cadastrado.</td></tr>{% endfor %}</table></div>
+{% endblock %}

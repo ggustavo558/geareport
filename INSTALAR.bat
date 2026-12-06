@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
-echo   G&A Report - instalacao (so precisa 1 vez)
+echo   G^&A Report - instalacao (so precisa 1 vez)
 echo ============================================
 set PY=
 for %%v in (3.13 3.12 3.11 3.10) do (

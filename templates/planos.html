@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titulo %}Planos de manutenção{% endblock %}{% block trilha %}Manutenção › <b>Planos de manutenção</b>{% endblock %}
+{% block corpo %}
+<div class="cabecalho"><div><h1>Planos de manutenção</h1><p class="sub">Cada plano aplica um procedimento a um ou vários equipamentos, com periodicidade. As OS saem do plano e os certificados voltam para o equipamento.</p></div>
+<a class="btn" href="{{ url_for('plano_form') }}">Novo plano</a></div>
+<table class="lista"><tr><th>Plano</th><th>Cliente</th><th>Procedimento</th><th>Periodicidade</th><th>Equip.</th><th>Vencidos</th><th>A programar</th><th>OS abertas</th><th>Em dia</th><th>Próxima</th></tr>
+{% for p in planos %}<tr class="{{ 'inativo' if not p.ativo }}"><td><a href="{{ url_for('plano_ver', pid=p.id) }}"><b>{{ p.nome }}</b></a>{% if p.gerar_auto %}<br><span class="muted">gera OS automaticamente</span>{% endif %}</td>
+<td>{{ p.cliente or 'Vários' }}</td><td>{{ p.proc_nome }}<br><span class="muted">{{ TIPOS[p.tipo] }}</span></td><td>{{ p.periodicidade_meses }} meses</td><td class="n">{{ p.n }}</td>
+<td class="n">{% if p.vencido %}<span class="tag t-erro">{{ p.vencido }}</span>{% else %}0{% endif %}</td>
+<td class="n">{% if p.programar %}<span class="tag t-alerta">{{ p.programar }}</span>{% else %}0{% endif %}</td>
+<td class="n">{% if p.os_aberta %}<span class="tag t-info">{{ p.os_aberta }}</span>{% else %}0{% endif %}</td>
+<td class="n">{{ p.em_dia }}</td><td>{{ p.proxima|data }}</td></tr>
+{% else %}<tr><td colspan="10" class="muted">Nenhum plano ainda. Crie um plano para programar calibrações, preventivas ou TSE periódicos.</td></tr>{% endfor %}</table>
+{% endblock %}

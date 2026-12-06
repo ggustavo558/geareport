@@ -1,0 +1,118 @@
+{% extends "base.html" %}{% from "_macros.html" import st_os, num_cert, status %}{% block titulo %}OS {{ o.numero }}{% endblock %}
+{% block trilha %}Manutenção › <a href="{{ url_for('os_lista') }}">Ordens de serviço</a> › <b>OS {{ o.numero }}</b>{% endblock %}
+{% block corpo %}
+{% set snap = o.snap %}
+<div class="cabecalho"><div>
+<h1>OS {{ o.numero }} · {{ TIPOS[o.tipo] }} {{ st_os(o.status) }}</h1>
+<p class="sub"><a class="link" href="{{ url_for('equip_ver', eid=eq.id, aba='os') }}">{{ eq.descricao }} {{ eq.tag or eq.serie }}</a> · {{ eq.cliente }} ·
+{% if o.plano %}Plano: <a class="link" href="{{ url_for('plano_ver', pid=o.plano.id) }}">{{ o.plano.nome }}</a>{% else %}OS manual{% endif %}
+{% if o.data_prevista %} · prevista {{ o.data_prevista|data }}{% endif %}</p></div>
+{% if o.cert %}<a class="btn sec" href="{{ url_for('cert_ver', cid=o.cert.id) }}">Certificado vigente: {{ num_cert(o.cert.numero, o.cert.revisao) }}</a>{% endif %}
+</div>
+
+{% if o.status == 'concluida' %}
+<div class="revisao"><b>OS concluída.</b> Certificado Nº {{ num_cert(o.cert.numero, o.cert.revisao) }} emitido em {{ o.cert.data_emissao|data }} ({{ status(o.cert.resultado) }}).
+Para corrigir algo, reabra a OS: o certificado atual continua valendo até você emitir a nova revisão.
+<div class="acoes" style="margin-top:10px"><button form="freabrir" class="btn">Reabrir para revisão</button><a class="btn sec" target="_blank" href="{{ url_for('cert_pdf', cid=o.cert.id) }}">Abrir PDF</a></div></div>
+{% elif o.status == 'em_revisao' %}
+<div class="revisao"><b>Em revisão.</b> O certificado Nº {{ num_cert(o.cert.numero, o.cert.revisao) }} continua vigente e não foi alterado.
+Ao emitir, será gerada a <b>revisão {{ '%02d'|format(o.cert.revisao + 1) }}</b>, que substitui a anterior (as duas ficam no histórico do equipamento).
+<div class="acoes" style="margin-top:10px"><button form="fdescartar" class="btn sec" onclick="return confirm('Descartar as alterações e voltar aos dados do certificado vigente?')">Descartar alterações</button></div></div>
+{% elif o.status == 'cancelada' %}
+<div class="revisao"><b>OS cancelada.</b> {{ o.motivo_cancelamento or '' }}</div>
+{% endif %}
+
+<form method="post" id="fos">
+<fieldset {{ 'disabled' if not editavel }}>
+<div class="cartao">
+<div class="linha">
+ <div style="max-width:150px"><label>Nº da OS</label><input name="numero" value="{{ o.numero }}"></div>
+ <div style="flex:2"><label>Técnico executor *</label><select name="tecnico_id"><option value="">— escolha —</option>{% for t in tecs %}<option value="{{ t.id }}" {{ 'selected' if t.id==o.tecnico_id }}>{{ t.nome }}</option>{% endfor %}</select>
+ {% if not tecs %}<a class="muted" href="{{ url_for('usuarios') }}">cadastre um técnico em Usuários</a>{% endif %}</div>
+ <div style="flex:2"><label>Local de realização</label><input name="local" value="{{ o.local or '' }}"></div>
+</div><br>
+<div class="linha">
+ <div><label>Data de execução *</label><input type="date" name="data_execucao" id="dexec" value="{{ o.data_execucao or o.data_execucao_sugerida or '' }}"></div>
+ <div><label>Data de emissão</label><input type="date" name="data_emissao" value="{{ o.data_emissao or '' }}" placeholder="hoje"></div>
+ <div><label>Validade / próxima <span class="muted">(+{{ snap.validade_meses or 12 }} meses)</span></label><input type="date" name="validade" id="dval" data-meses="{{ snap.validade_meses or 12 }}" value="{{ o.validade or '' }}"></div>
+ {% if o.tipo=='CAL' %}<div style="flex:3"><label>Regra de decisão</label><select name="regra" class="recalc">{% for k,v in REGRAS.items() %}<option value="{{ k }}" {{ 'selected' if o.regra==k }}>{{ v }}</option>{% endfor %}</select></div>
+ {% else %}<input type="hidden" name="regra" value="{{ o.regra }}">{% endif %}
+</div><br>
+<label>Padrões utilizados (aparecem no certificado)</label>
+<div class="linha" style="gap:6px 20px;margin-top:4px">
+{% for p in pads %}{% set venc = p.validade and (o.data_execucao or hoje) > p.validade %}<label class="marcar" style="flex:0 0 auto">
+<input type="checkbox" name="padroes" value="{{ p.id }}" {{ 'checked' if p.id in o.p.lista }}>
+{{ p.descricao }} {{ p.tag or p.serie }} <span class="muted">(val. {{ p.validade|data }})</span>{% if venc %} <span class="tag t-erro">vencido</span>{% endif %}</label>{% endfor %}
+</div>
+<p class="muted" style="margin:8px 0 0">Procedimento {{ snap.codigo }} - {{ snap.nome }} / V{{ snap.versao }}{% if o.tipo=='TSE' %} · Classe {{ eq.classe }} · parte aplicada {{ eq.parte_aplicada or '—' }} · cabo destacável {{ eq.cabo_destacavel }} (<a class="link" href="{{ url_for('equip_form', eid=eq.id) }}">corrigir no equipamento</a>){% endif %}</p>
+</div>
+
+{% for sec in snap.secoes %}{% set sid = sec.id|string %}{% set dsec = (o.d.secoes or {}).get(sid, {}) %}{% set rsec = res.secoes[loop.index0] %}
+<div class="secao"><div class="tit"><span>{{ sec.titulo }}</span>
+{% if sec.tipo=='quant' %}<span style="font-weight:400">Padrão: <select name="P|{{ sid }}" class="recalc"><option value="">— escolha —</option>
+ {% for p in pads %}{% set tem = sec.grandeza in p.grandezas %}<option value="{{ p.id }}" {{ 'selected' if o.p.secoes.get(sid)==p.id }}>{{ '✓ ' if tem else '' }}{{ p.descricao }} {{ p.tag or p.serie }}</option>{% endfor %}</select></span>
+{% elif sec.tipo=='check' and editavel %}<span><button type="button" class="btn peq sec" onclick="todos(this,'C')">Todos conforme</button> <button type="button" class="btn peq sec" onclick="todos(this,'NA')">Todos N/A</button></span>{% endif %}
+</div>
+<table>
+{% if sec.tipo=='quant' %}
+ <tr><th>Nominal ({{ sec.unidade }})</th>{% for k in range(sec.n_leituras|int) %}<th>Leitura {{ k+1 }}</th>{% endfor %}<th>Tolerância</th><th>Observação</th></tr>
+ {% for it in sec.itens %}{% set d = (dsec.itens or {}).get(it.id|string, {}) %}<tr>
+  <td style="text-align:center"><b>{{ it.nominal|br(2) }}</b></td>
+  {% for k in range(sec.n_leituras|int) %}<td style="text-align:center"><input class="l recalc" inputmode="decimal" name="L|{{ sid }}|{{ it.id }}|{{ k }}" value="{{ (d.leituras or [])[k] if (d.leituras or [])|length > k else '' }}"></td>{% endfor %}
+  <td style="text-align:center" class="muted">{% if it.tol_tipo=='abs' %}± {{ it.tol_valor|br(2) }}{% elif it.tol_tipo=='pct' %}± {{ it.tol_valor|br(1) }} %{% elif it.tol_tipo=='maior' %}± {{ it.tol_valor|br(2) }} ou {{ it.tol_valor2|br(1) }} %{% else %}{{ it.tol_valor|br(2) }} a {{ it.tol_valor2|br(2) }}{% endif %}</td>
+  <td><input class="obs" name="O|{{ sid }}|{{ it.id }}" value="{{ d.obs or '' }}"></td></tr>{% endfor %}
+{% elif sec.tipo=='valor' %}
+ <tr><th style="text-align:left">Descrição</th><th>Leitura</th><th>Limite</th><th>Observação</th></tr>
+ {% for it in sec.itens %}{% set d = (dsec.itens or {}).get(it.id|string, {}) %}{% set r = rsec.itens[loop.index0] %}<tr{% if r.status=='N/A' %} style="opacity:.55"{% endif %}>
+  <td>{{ it.descricao }}</td>
+  <td style="text-align:center">{% if r.status=='N/A' %}<span class="muted">N/A</span><input type="hidden" name="V|{{ sid }}|{{ it.id }}" value="">{% else %}<input class="l recalc" inputmode="decimal" name="V|{{ sid }}|{{ it.id }}" value="{{ d.valor or '' }}">{% endif %}</td>
+  <td style="text-align:center" class="muted">{% if r.status=='N/A' %}{{ r.nota }}{% elif r.li is not none and r.ls is not none %}{{ r.li|br(2) }} a {{ r.ls|br(2) }}{% elif r.ls is not none %}≤ {{ r.ls|br(3) }}{% elif r.li is not none %}≥ {{ r.li|br(1) }}{% else %}informativo{% endif %}</td>
+  <td><input class="obs" name="O|{{ sid }}|{{ it.id }}" value="{{ d.obs or '' }}"></td></tr>{% endfor %}
+{% else %}
+ <tr><th style="text-align:left">Item</th><th>Situação</th><th>Observação</th></tr>
+ {% for it in sec.itens %}{% set d = (dsec.itens or {}).get(it.id|string, {}) %}<tr>
+  <td>{{ it.descricao }}</td>
+  <td class="radios" style="white-space:nowrap">{% for v,t in [('C','Conforme'),('NC','Não conforme'),('NA','N/A')] %}<label><input type="radio" class="recalc" name="C|{{ sid }}|{{ it.id }}" value="{{ v }}" {{ 'checked' if d.check==v }}> {{ t }}</label>{% endfor %}</td>
+  <td><input class="obs" name="O|{{ sid }}|{{ it.id }}" value="{{ d.obs or '' }}"></td></tr>{% endfor %}
+{% endif %}
+</table></div>
+{% endfor %}
+
+<div class="cartao"><label>Observações adicionais (saem no certificado)</label><textarea name="observacoes">{{ o.observacoes or '' }}</textarea>
+{% if o.status == 'em_revisao' %}<br><br><label>Motivo da revisão * (sai no certificado)</label><textarea name="motivo_revisao" placeholder="Ex.: correção do número de série do equipamento"></textarea>{% endif %}
+</div>
+</fieldset>
+
+<h2>Resultado calculado {% if editavel %}<span class="muted">(atualiza enquanto você digita)</span>{% endif %}</h2>
+<div id="resultado">{% include "_resultado.html" %}</div>
+
+{% if editavel %}
+<div class="fixo">
+{% if not o.revisoes %}<button type="submit" form="fcancelar" class="btn perigo" onclick="return confirm('Cancelar esta OS?')">Cancelar OS</button>{% endif %}
+<button class="btn sec" name="acao" value="salvar">Salvar</button>
+<button class="btn azul" name="acao" value="emitir" onclick="return confirm('{{ 'Emitir a revisão ' ~ ('%02d'|format(o.cert.revisao + 1)) ~ ' do certificado?' if o.cert else 'Emitir o certificado e gerar o PDF?' }}')">
+{% if o.cert %}Emitir revisão {{ '%02d'|format(o.cert.revisao + 1) }}{% else %}Emitir certificado{% endif %}</button></div>
+{% endif %}
+</form>
+<form id="freabrir" method="post" action="{{ url_for('os_reabrir', oid=o.id) }}"></form>
+<form id="fdescartar" method="post" action="{{ url_for('os_descartar', oid=o.id) }}"></form>
+<form id="fcancelar" method="post" action="{{ url_for('os_cancelar', oid=o.id) }}"></form>
+{% endblock %}
+{% block scripts %}
+{% if editavel %}
+<script>
+const f=document.getElementById('fos'); let tmr;
+function recalc(){ clearTimeout(tmr); tmr=setTimeout(()=>{ fetch('{{ url_for("os_calcular", oid=o.id) }}',{method:'POST',body:new FormData(f)}).then(r=>r.text()).then(h=>document.getElementById('resultado').innerHTML=h); },350); }
+f.addEventListener('input',e=>{ if(e.target.classList.contains('recalc')) recalc(); });
+f.addEventListener('change',e=>{ if(e.target.classList.contains('recalc')) recalc(); });
+function todos(b,v){ b.closest('.secao').querySelectorAll(`input[type=radio][value=${v}]`).forEach(r=>r.checked=true); recalc(); }
+f.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.tagName==='INPUT'){ e.preventDefault(); const ins=[...f.querySelectorAll('input.l, input.obs')]; const i=ins.indexOf(e.target); if(i>=0 && ins[i+1]) ins[i+1].focus(); }});
+// validade = execução + meses do procedimento
+const dexec=document.getElementById('dexec'), dval=document.getElementById('dval');
+function somaMeses(iso,m){ const [a,me,d]=iso.split('-').map(Number); const t=new Date(a,me-1+m,1); const ult=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();
+  t.setDate(Math.min(d,ult)); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+dexec.addEventListener('change',()=>{ if(dexec.value) dval.value=somaMeses(dexec.value, parseInt(dval.dataset.meses)||12); });
+if(dexec.value && !dval.value) dval.value=somaMeses(dexec.value, parseInt(dval.dataset.meses)||12);
+</script>
+{% endif %}
+{% endblock %}

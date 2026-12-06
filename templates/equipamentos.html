@@ -1,9 +1,11 @@
-{% extends "base.html" %}{% block titulo %}Equipamentos{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import sit_plano %}{% block titulo %}Equipamentos{% endblock %}{% block trilha %}Cadastros › <b>Equipamentos</b>{% endblock %}
 {% block corpo %}
-<div class="acoes" style="justify-content:space-between"><h1>Equipamentos</h1><a class="btn" href="{{ url_for('equip_form') }}">+ Novo equipamento</a></div>
-<form class="busca"><input name="q" value="{{ q }}" placeholder="Buscar por descrição, TAG, série, patrimônio, modelo ou cliente"><button class="btn sec">Buscar</button></form>
-<table class="lista"><tr><th>Cliente</th><th>Descrição</th><th>Fabricante / modelo</th><th>TAG</th><th>Série</th><th>Patrimônio</th><th>Localização</th><th></th></tr>
-{% for e in equips %}<tr{% if not e.ativo %} style="opacity:.5"{% endif %}><td>{{ e.cliente }}</td><td><a href="{{ url_for('equip_ver', eid=e.id) }}"><b>{{ e.descricao }}</b></a></td><td>{{ e.fabricante }} {{ e.modelo }}</td><td>{{ e.tag }}</td><td>{{ e.serie }}</td><td>{{ e.patrimonio }}</td><td>{{ e.localizacao }}</td>
-<td class="acoes"><a class="btn peq verde" href="{{ url_for('laudo_novo', equipamento_id=e.id) }}">Laudo</a><a class="btn peq sec" href="{{ url_for('equip_form', eid=e.id) }}">Editar</a></td></tr>
+<div class="cabecalho"><div><h1>Equipamentos</h1><p class="sub">{{ equips|length }} equipamento(s){% if q %} encontrados para "{{ q }}"{% endif %}</p></div><a class="btn" href="{{ url_for('equip_form') }}">Novo equipamento</a></div>
+<form class="busca"><input name="q" value="{{ q }}" placeholder="Buscar por descrição, TAG, série, patrimônio, modelo, setor ou cliente"><button class="btn sec">Buscar</button></form>
+<table class="lista"><tr><th>Equipamento</th><th>Cliente</th><th>TAG</th><th>Série</th><th>Localização</th><th>Último certificado</th><th>Próxima</th><th>Situação</th></tr>
+{% for e in equips %}<tr class="{{ 'inativo' if not e.ativo }}"><td><a href="{{ url_for('equip_ver', eid=e.id) }}"><b>{{ e.descricao }}</b></a><br><span class="muted">{{ e.fabricante }} {{ e.modelo }}</span></td>
+<td>{{ e.cliente }}</td><td>{{ e.tag }}</td><td>{{ e.serie }}</td><td>{{ e.localizacao }}</td>
+<td>{{ (e.sit.ultimo if e.sit else '')|data }}</td><td>{{ (e.sit.proxima if e.sit else '')|data }}</td>
+<td>{{ sit_plano(e.sit.situacao if e.sit else None) }}{% if e.sit and e.sit.os and e.sit.situacao != 'os_aberta' %} <span class="tag t-info">{{ e.sit.os }} OS aberta(s)</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan="8" class="muted">Nenhum equipamento.</td></tr>{% endfor %}</table>
 {% endblock %}

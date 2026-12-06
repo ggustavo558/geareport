@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import status, validade, num_cert %}{% block titulo %}Certificados{% endblock %}{% block trilha %}Certificados › <b>Consultar certificados</b>{% endblock %}
+{% block corpo %}
+<div class="cabecalho"><div><h1>Certificados</h1><p class="sub">Calibração, preventiva e segurança elétrica numa consulta só · {{ certs|length }} resultado(s)</p></div>
+<a class="btn sec" href="{{ url_for('certificados_exportar', **f) }}">Exportar para Excel</a></div>
+<form class="cartao">
+<div class="linha">
+ <div style="flex:2"><label>Buscar</label><input name="q" value="{{ f.q }}" placeholder="Nº do certificado, OS, cliente, equipamento, TAG, série, patrimônio"></div>
+ <div style="flex:2"><label>Cliente</label><select name="cliente_id"><option value="">Todos</option>{% for c in clientes %}<option value="{{ c.id }}" {{ 'selected' if c.id|string==f.cliente_id }}>{{ c.nome }}</option>{% endfor %}</select></div>
+ <div><label>Tipo</label><select name="tipo"><option value="">Todos</option>{% for k,v in TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if f.tipo==k }}>{{ v }}</option>{% endfor %}</select></div>
+</div><br>
+<div class="linha">
+ <div><label>Revisões</label><select name="situacao"><option value="vigente" {{ 'selected' if f.situacao=='vigente' }}>Só vigentes</option><option value="substituido" {{ 'selected' if f.situacao=='substituido' }}>Só substituídas</option><option value="todos" {{ 'selected' if f.situacao=='todos' }}>Todas</option></select></div>
+ <div><label>Validade</label><select name="validade"><option value="">Todas</option><option value="validos" {{ 'selected' if f.validade=='validos' }}>Válidos</option><option value="30" {{ 'selected' if f.validade=='30' }}>Vencem em 30 dias</option><option value="vencidos" {{ 'selected' if f.validade=='vencidos' }}>Vencidos</option></select></div>
+ <div><label>Resultado</label><select name="resultado"><option value="">Todos</option><option value="conforme" {{ 'selected' if f.resultado=='conforme' }}>Conforme</option><option value="nao" {{ 'selected' if f.resultado=='nao' }}>Não conforme</option></select></div>
+ <div><label>Execução de</label><input type="date" name="de" value="{{ f.de }}"></div>
+ <div><label>até</label><input type="date" name="ate" value="{{ f.ate }}"></div>
+ <div style="flex:0"><button class="btn">Filtrar</button></div>
+</div></form>
+<table class="lista"><tr><th>Nº / revisão</th><th>Tipo</th><th>Cliente</th><th>Equipamento</th><th>OS</th><th>Execução</th><th>Validade</th><th>Resultado</th><th></th></tr>
+{% for c in certs %}<tr class="{{ 'inativo' if c.status=='substituido' }}"><td><a href="{{ url_for('cert_ver', cid=c.id) }}"><b>{{ num_cert(c.numero, c.revisao) }}</b></a>{% if c.status=='substituido' %}<br><span class="muted">substituído</span>{% endif %}</td>
+<td>{{ TIPOS[c.tipo] }}</td><td>{{ c.cliente }}</td><td><a href="{{ url_for('equip_ver', eid=c.equipamento_id, aba='certificados') }}">{{ c.equip }}</a> <span class="muted">{{ c.tag or c.serie }}</span></td>
+<td>{% if c.os_id %}<a class="link" href="{{ url_for('os_editar', oid=c.os_id) }}">{{ c.os_numero }}</a>{% endif %}</td>
+<td>{{ c.data_execucao|data }}</td><td>{{ c.validade|data }}{% if c.status=='vigente' %}<br>{{ validade(c.dias) }}{% endif %}</td><td>{{ status(c.resultado) }}</td>
+<td><a class="btn peq sec" target="_blank" href="{{ url_for('cert_pdf', cid=c.id) }}">PDF</a></td></tr>
+{% else %}<tr><td colspan="9" class="muted">Nenhum certificado encontrado.</td></tr>{% endfor %}</table>
+{% endblock %}

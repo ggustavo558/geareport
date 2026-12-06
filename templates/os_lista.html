@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_macros.html" import st_os %}{% block titulo %}Ordens de serviço{% endblock %}{% block trilha %}Manutenção › <b>Ordens de serviço</b>{% endblock %}
+{% block corpo %}
+<div class="cabecalho"><div><h1>Ordens de serviço</h1><p class="sub">Abertas à mão (no equipamento) ou pelos planos de manutenção.</p></div><a class="btn" href="{{ url_for('os_nova') }}">Nova OS</a></div>
+<form class="cartao linha">
+ <div style="flex:2"><label>Buscar</label><input name="q" value="{{ f.q }}" placeholder="Nº da OS, cliente, TAG, série, nº do certificado"></div>
+ <div><label>Situação</label><select name="status">
+  {% for v,t in [('andamento','Em andamento'),('aberta','Abertas'),('em_execucao','Em execução'),('em_revisao','Em revisão'),('concluida','Concluídas'),('cancelada','Canceladas'),('','Todas')] %}<option value="{{ v }}" {{ 'selected' if f.status==v }}>{{ t }}</option>{% endfor %}</select></div>
+ <div><label>Tipo</label><select name="tipo"><option value="">Todos</option>{% for k,v in TIPOS.items() %}<option value="{{ k }}" {{ 'selected' if f.tipo==k }}>{{ v }}</option>{% endfor %}</select></div>
+ <div><label>Origem</label><select name="origem"><option value="">Todas</option><option value="plano" {{ 'selected' if f.origem=='plano' }}>Plano</option><option value="manual" {{ 'selected' if f.origem=='manual' }}>Manual</option></select></div>
+ <div><label>De</label><input type="date" name="de" value="{{ f.de }}"></div>
+ <div><label>Até</label><input type="date" name="ate" value="{{ f.ate }}"></div>
+ <div style="flex:0"><button class="btn sec">Filtrar</button></div></form>
+<table class="lista"><tr><th>OS</th><th>Tipo</th><th>Cliente</th><th>Equipamento</th><th>Origem</th><th>Prevista</th><th>Execução</th><th>Técnico</th><th>Situação</th><th>Certificado</th></tr>
+{% for o in oss %}<tr><td><a href="{{ url_for('os_editar', oid=o.id) }}"><b>{{ o.numero }}</b></a></td><td>{{ TIPOS[o.tipo] }}</td><td>{{ o.cliente }}</td>
+<td><a href="{{ url_for('equip_ver', eid=o.equipamento_id, aba='os') }}">{{ o.equip }}</a> <span class="muted">{{ o.tag or o.serie }}</span></td>
+<td>{% if o.plano %}<a class="link" href="{{ url_for('plano_ver', pid=o.plano_id) }}">{{ o.plano }}</a>{% else %}Manual{% endif %}</td>
+<td>{{ o.data_prevista|data }}</td><td>{{ o.data_execucao|data }}</td><td>{{ o.tecnico or '' }}</td><td>{{ st_os(o.status) }}</td><td>{{ o.cert_numero or '' }}</td></tr>
+{% else %}<tr><td colspan="10" class="muted">Nenhuma OS encontrada.</td></tr>{% endfor %}</table>
+{% endblock %}

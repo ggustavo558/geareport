@@ -1,9 +1,10 @@
 {% extends "base.html" %}{% block titulo %}Padrões{% endblock %}
+{% block trilha %}Cadastros › <b>Padrões</b>{% endblock %}
 {% block corpo %}
-<div class="acoes" style="justify-content:space-between"><h1>Padrões de referência</h1><a class="btn" href="{{ url_for('padrao_form') }}">+ Novo padrão</a></div>
-<div class="dica">Cadastre aqui os dados do <b>certificado de calibração</b> de cada padrão (simuladores, analisadores) com os pontos de <b>tendência</b> e <b>incerteza expandida (U, k)</b> por grandeza. O sistema usa esses valores para corrigir o valor de referência e compor a incerteza de cada laudo. Padrões vencidos na data de execução bloqueiam a emissão.</div>
+<div class="cabecalho"><div><h1>Padrões de referência</h1><p class="sub">Simuladores e analisadores usados nas calibrações e ensaios.</p></div><a class="btn" href="{{ url_for('padrao_form') }}">Novo padrão</a></div>
+<div class="dica">Cadastre aqui os dados do <b>certificado de calibração</b> de cada padrão (simuladores, analisadores) com os pontos de <b>tendência</b> e <b>incerteza expandida (U, k)</b> por grandeza. O sistema usa esses valores para corrigir o valor de referência e compor a incerteza de cada certificado. Padrões vencidos na data de execução bloqueiam a emissão.</div>
 <table class="lista"><tr><th>Padrão</th><th>TAG / série</th><th>Certificado</th><th>Emissor</th><th>Validade</th><th>Grandezas</th><th></th></tr>
-{% for p in padroes %}<tr{% if not p.ativo %} style="opacity:.5"{% endif %}><td><b>{{ p.descricao }}</b><br><span class="muted">{{ p.fabricante }} {{ p.modelo }}</span></td><td>{{ p.tag }}<br><span class="muted">{{ p.serie }}</span></td><td>{{ p.certificado }}</td><td>{{ p.emissor }}</td>
-<td>{{ p.validade|data }} {% if p.validade and p.validade < hoje %}<span class="tag st-NC">vencido</span>{% endif %}</td><td class="muted">{{ p.grandezas or '—' }}</td>
+{% for p in padroes %}<tr class="{{ 'inativo' if not p.ativo }}"><td><b>{{ p.descricao }}</b><br><span class="muted">{{ p.fabricante }} {{ p.modelo }}</span></td><td>{{ p.tag }}<br><span class="muted">{{ p.serie }}</span></td><td>{{ p.certificado }}</td><td>{{ p.emissor }}</td>
+<td>{{ p.validade|data }} {% if p.validade and p.validade < hoje %}<span class="tag t-erro">vencido</span>{% endif %}</td><td class="muted">{{ p.grandezas or '—' }}</td>
 <td><a class="btn peq sec" href="{{ url_for('padrao_form', pid=p.id) }}">Editar</a></td></tr>{% endfor %}</table>
 {% endblock %}

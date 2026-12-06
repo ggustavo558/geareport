@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block titulo %}Empresa{% endblock %}{% block trilha %}Configurações › <b>Empresa</b>{% endblock %}
+{% block corpo %}
+<h1>Empresa</h1><p class="sub">Dados que aparecem no rodapé e no cabeçalho dos certificados.</p>
+<form method="post" enctype="multipart/form-data">
+<div class="cartao">
+<div class="linha"><div style="flex:2"><label>Razão social</label><input name="empresa_nome" value="{{ cfg.empresa_nome }}"></div><div><label>CNPJ</label><input name="empresa_cnpj" value="{{ cfg.empresa_cnpj }}"></div></div><br>
+<div class="linha"><div style="flex:2"><label>Endereço</label><input name="empresa_endereco" value="{{ cfg.empresa_endereco }}"></div><div><label>Telefone</label><input name="empresa_telefone" value="{{ cfg.empresa_telefone }}"></div><div><label>E-mail</label><input name="empresa_email" value="{{ cfg.empresa_email }}"></div></div>
+</div>
+<div class="cartao"><h2>Logo no certificado</h2>
+<div class="linha" style="align-items:center">
+ <div style="flex:0 0 auto;min-width:0"><img src="{{ url_for('imagem', nome='logo') if tem_logo else url_for('static', filename='img/logo_preta_horizontal.png') }}" style="height:46px;border:1px solid var(--borda);padding:6px;border-radius:6px;background:#fff"></div>
+ <div><label>{{ 'Trocar logo' if tem_logo else 'Usar outra logo (opcional)' }} - PNG ou JPG</label><input type="file" name="logo" accept=".png,.jpg,.jpeg">
+ {% if tem_logo %}<label class="marcar"><input type="checkbox" name="remover_logo" value="1"> voltar para a logo G&amp;A MEDTECH</label>{% endif %}</div>
+</div></div>
+<div class="acoes"><button class="btn">Salvar</button><a class="btn sec" href="{{ url_for('backup') }}">Baixar backup do banco de dados</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "_macros.html" import status, validade, num_cert %}{% block titulo %}Certificado {{ ce.numero }}{% endblock %}
+{% block trilha %}Certificados › <a href="{{ url_for('certificados') }}">Consultar</a> › <b>{{ num_cert(ce.numero, ce.revisao) }}</b>{% endblock %}
+{% block corpo %}
+<div class="cabecalho"><div>
+<h1>{{ TIPOS_LONGOS[ce.tipo]|capitalize }} Nº {{ num_cert(ce.numero, ce.revisao) }}</h1>
+<p class="sub">{% if ce.status=='vigente' %}<span class="tag t-ok">Vigente</span> {{ validade(dias) }}{% else %}<span class="tag t-neutro">Substituído</span>{% endif %} {{ status(ce.resultado) }}
+· <a class="link" href="{{ url_for('equip_ver', eid=eq.id, aba='certificados') }}">{{ eq.descricao }} {{ eq.tag or eq.serie }}</a> · {{ eq.cliente }}</p></div>
+<div class="acoes">
+{% if existe %}<a class="btn" target="_blank" href="{{ url_for('cert_pdf', cid=ce.id) }}">Abrir PDF</a>
+<form method="post" action="{{ url_for('cert_pasta', cid=ce.id) }}"><button class="btn sec">Abrir pasta</button></form>{% endif %}
+<form method="post" action="{{ url_for('cert_regerar', cid=ce.id) }}"><button class="btn sec" title="Gera o PDF de novo com os mesmos dados (ex.: arquivo apagado ou logo trocada)">Gerar PDF novamente</button></form>
+{% if o %}<a class="btn sec" href="{{ url_for('os_editar', oid=o.id) }}">{{ 'Revisar na OS ' ~ o.numero if ce.status=='vigente' else 'Ver OS ' ~ o.numero }}</a>{% endif %}
+</div></div>
+{% if ce.status=='substituido' %}<div class="revisao">Esta revisão foi <b>substituída</b> e não tem mais validade. Veja a revisão vigente no histórico abaixo.</div>{% endif %}
+{% if ce.motivo_revisao %}<div class="dica"><b>Motivo da revisão {{ '%02d'|format(ce.revisao) }}:</b> {{ ce.motivo_revisao }}</div>{% endif %}
+<div class="duas">
+<div class="cartao"><h2>Dados do certificado</h2>
+<div class="ficha" style="grid-template-columns:1fr 1fr">
+ <div><span class="r">Execução</span><span class="v">{{ ce.data_execucao|data }}</span></div>
+ <div><span class="r">Emissão</span><span class="v">{{ ce.data_emissao|data }}</span></div>
+ <div><span class="r">Validade</span><span class="v">{{ ce.validade|data }}</span></div>
+ <div><span class="r">OS</span><span class="v">{% if o %}<a href="{{ url_for('os_editar', oid=o.id) }}">{{ o.numero }}</a>{% else %}—{% endif %}</span></div>
+ <div><span class="r">Técnico executor</span><span class="v">{{ (ct.tecnico or {}).get('nome', '—') }}</span></div>
+ <div><span class="r">Procedimento</span><span class="v">{{ ct.proc.codigo }} - {{ ct.proc.nome }} V{{ ct.proc.versao }}</span></div>
+</div>
+<p class="muted" style="margin-bottom:0">Arquivo: {{ ce.pdf_path }} {% if not existe %}<b>(não encontrado — use "Gerar PDF novamente")</b>{% endif %}</p></div>
+<div class="cartao"><h2>Histórico de revisões</h2>
+<ul class="tempo">{% for r in revisoes %}<li class="{{ 'vig' if r.status=='vigente' }}">
+<a href="{{ url_for('cert_ver', cid=r.id) }}"><b>Revisão {{ '%02d'|format(r.revisao) }}</b></a> · emitida em {{ r.data_emissao|data }}
+{% if r.status=='vigente' %}<span class="tag t-ok">vigente</span>{% else %}<span class="tag t-neutro">substituída</span>{% endif %}
+{% if r.motivo_revisao %}<br><span class="muted">{{ r.motivo_revisao }}</span>{% endif %}
+{% if r.id != ce.id %} · <a class="link" target="_blank" href="{{ url_for('cert_pdf', cid=r.id) }}">PDF</a>{% endif %}</li>{% endfor %}</ul></div>
+</div>
+<h2>Resultados registrados no certificado</h2>
+{% set tipo = ce.tipo %}{% include "_resultado.html" %}
+{% endblock %}

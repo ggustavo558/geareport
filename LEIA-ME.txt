@@ -1,66 +1,83 @@
-G&A REPORT - Laudos de calibração, preventiva e TSE · G&A MEDTECH
-================================================================
+G&A REPORT 2.0 - Certificados de calibração, preventiva e TSE · G&A MEDTECH
+==========================================================================
 
 INSTALAÇÃO (uma vez só)
-1. Instale o Python 3.11 ou mais novo: https://www.python.org/downloads/
+1. Instale o Python 3.10 ou mais novo: https://www.python.org/downloads/
    IMPORTANTE: na primeira tela do instalador marque "Add python.exe to PATH".
-2. Descompacte esta pasta onde quiser (ex.: C:\GAReport).
-3. Dê dois cliques em INSTALAR.bat (precisa de internet só nessa etapa).
+2. Descompacte esta pasta num lugar fixo (ex.: C:\GAReport). Evite a pasta Downloads.
+3. Dois cliques em INSTALAR.bat (precisa de internet só nessa etapa).
+4. Opcional: CRIAR_ATALHO.bat põe um atalho "GA Report" (com o ícone G&A) na área de trabalho.
 
 USO DIÁRIO
-- Dois cliques em INICIAR.bat: o sistema abre no navegador (http://127.0.0.1:5050).
-- Deixe a janela preta aberta enquanto usa. Para encerrar, feche-a.
+- Dois cliques em INICIAR.bat (ou no atalho): o sistema abre no navegador
+  (http://127.0.0.1:5050). Deixe a janela preta aberta enquanto usa.
 - Funciona sem internet. Os dados ficam em: dados\sistema.db
 
-PRIMEIROS PASSOS (ordem sugerida)
-1. Configurações: dados da empresa, logotipo, seu nome e registro como Responsável
-   Técnico, assinatura digitalizada (opcional) e a pasta onde os PDFs serão salvos
-   (sugestão: uma pasta do OneDrive/Google Drive, para ter cópia automática).
-   Ajuste também o "Próximo número" para continuar a sua numeração atual.
-2. Técnicos: cadastre os técnicos executores (eles assinam fisicamente).
-3. Clientes > Importar do ERP: envie a planilha exportada do ERP. Pode importar de
-   novo sempre que quiser; quem já existe é atualizado, sem duplicar.
-4. Padrões: CONFIRA os padrões que já vêm cadastrados (foram lançados a partir dos
-   certificados enviados: SpO2 YAGI, Simulador WALLER, MS400, TESLA e wattímetro WPR)
-   e cadastre os demais. TAG/identificação do TESLA foi suposta: corrija.
-   Para cada ponto do certificado: grandeza, nominal, tendência, U e k.
-5. Procedimentos: já existem 4 modelos (calibração e preventiva de monitor
-   multiparâmetro, TSE pela NBR IEC 62353 e calibração de bisturi). Edite, duplique
-   e crie os seus com a tolerância de cada ponto.
-6. Equipamentos: cadastre os equipamentos de cada cliente. Para TSE informe a
-   classe de proteção, o tipo de parte aplicada e se o cabo é destacável - os
-   limites da NBR IEC 62353 são escolhidos automaticamente a partir disso.
-7. + Novo laudo: cliente > equipamento > procedimento > digite as leituras.
-   O resultado é recalculado enquanto você digita. "Emitir" gera o PDF e salva em:
-   Pasta\Cliente\Equipamento - TAG\Ano\TIPO_numero.pdf
+ATUALIZANDO DA VERSÃO 1
+- Copie os arquivos novos por cima dos antigos, mantendo a pasta "dados".
+- Rode INSTALAR.bat de novo e depois INICIAR.bat.
+- Na primeira abertura o banco é convertido sozinho: cada laudo da versão 1 vira
+  uma ordem de serviço + certificado (revisão 00). Antes disso é feita uma cópia
+  de segurança: dados\sistema_antes_v2_AAAAMMDD_HHMMSS.db
+
+COMO O SISTEMA ESTÁ ORGANIZADO (menu à esquerda)
+  Cadastros ........ Clientes, Equipamentos, Padrões
+  Manutenção ....... Planos de manutenção, Ordens de serviço
+  Certificados ..... Consultar certificados, Procedimentos modelo, Configurações
+  Configurações .... Empresa (dados e logo), Usuários (responsável técnico e técnicos)
+
+O ANEL PLANO -> OS -> CERTIFICADO -> EQUIPAMENTO
+1. PLANO DE MANUTENÇÃO: um procedimento (ex.: calibração de monitor) aplicado a um
+   ou vários equipamentos, com periodicidade (ex.: 12 meses) e antecedência (ex.: 30
+   dias). Com "abrir OS automaticamente" marcado, as OS são abertas sozinhas quando
+   o equipamento entra no prazo. Também dá para abrir na hora, pelo botão do plano.
+2. ORDEM DE SERVIÇO (OS): é onde o serviço é lançado (leituras, checklist, TSE).
+   Pode vir do plano ou ser aberta à mão na página do equipamento ("Abrir OS").
+   Situações: Aberta -> Em execução -> Concluída (ou Cancelada).
+3. CERTIFICADO: ao clicar em "Emitir certificado" a OS gera o PDF, que fica guardado
+   no equipamento. O certificado emitido não muda mais.
+4. REVISÃO: para corrigir, abra a OS e clique em "Reabrir para revisão". O
+   certificado emitido continua valendo enquanto você corrige. Ao emitir de novo,
+   nasce a revisão seguinte do MESMO número (Rev. 01, Rev. 02...), com o motivo
+   escrito no certificado; a revisão anterior fica como "substituída" no histórico.
+   "Descartar alterações" desfaz a correção e volta aos dados do certificado vigente.
+5. A próxima data de cada equipamento no plano é calculada a partir da última
+   execução certificada com aquele procedimento (manual ou pelo plano).
+
+PÁGINA DO EQUIPAMENTO (abas)
+- Visão geral: dados do equipamento, certificados válidos, pendentes, em emissão,
+  próxima manutenção e situação por tipo de serviço.
+- Certificados: todos os certificados e revisões, com PDF.
+- Ordens de serviço: OS abertas, em execução, concluídas.
+- Planos: planos em que o equipamento está, última execução e próxima data.
+
+PRIMEIROS PASSOS
+1. Empresa: confira os dados da empresa. A logo G&A MEDTECH já vem no certificado.
+2. Usuários: seu nome e registro como responsável técnico (assinatura digitalizada
+   opcional) e os técnicos executores.
+3. Certificados > Configurações: próximo número de certificado e de OS (para
+   continuar a numeração atual) e a pasta onde os PDFs são salvos.
+4. Clientes > Importar do ERP, depois cadastre os equipamentos.
+5. Padrões: confira os padrões que já vêm cadastrados e os pontos de cada
+   certificado (grandeza, nominal, tendência, U e k).
+6. Planos de manutenção: crie os planos e marque os equipamentos.
 
 COMO OS CÁLCULOS SÃO FEITOS (calibração)
 - Valor de referência: nominal + tendência do padrão (interpolada entre os pontos do
   certificado). Se o equipamento gera o sinal e o padrão mede (bisturi,
   desfibrilador...), as leituras do padrão são corrigidas pela tendência dele.
-- Tendência do equipamento = média das leituras - referência.
-- Incerteza (GUM / JCGM 100): tipo A = desvio padrão / raiz(n); resolução =
-  resolução / (2·raiz(3)); padrão = U/k do certificado. Combinada pela raiz da soma
-  dos quadrados; Veff por Welch-Satterthwaite; k pela t-Student para ~95,45 %.
+- Incerteza (GUM / JCGM 100): tipo A, resolução e padrão (U/k); Veff por
+  Welch-Satterthwaite; k pela t-Student para ~95,45 %.
 - Regra de decisão (ILAC-G8:09/2019 / JCGM 106), escolhida por procedimento:
-  * Banda de guarda (padrão): CONFORME só se Média - U e Média + U estiverem dentro
-    da faixa aceitável (é o que seus laudos atuais já fazem);
-  * Aceitação simples: só a média precisa estar dentro;
-  * Não binária: Conforme / Conforme condicional / Não conforme condicional / Não conforme.
-- A coluna "U / tol." mostra quanto a incerteza consome da tolerância; acima de
-  33 % fica em destaque (risco de decisão alto - vale rever o padrão ou o método).
+  banda de guarda (padrão), aceitação simples ou declaração não binária.
+- TSE: limites da ABNT NBR IEC 62353 escolhidos pela classe e parte aplicada.
 
-REGRAS DE SEGURANÇA DO SISTEMA
+REGRAS DE SEGURANÇA
 - Padrão vencido na data de execução bloqueia a emissão.
 - Itens sem preenchimento bloqueiam a emissão (marque N/A no que não se aplica).
-- Laudo com número não pode ser excluído. Para corrigir, use "Corrigir laudo": o
-  número é mantido e o PDF substituído.
-- Cada laudo guarda uma cópia do procedimento, do cliente e do equipamento usados:
-  editar cadastros depois não altera laudos já emitidos.
+- OS que já gerou certificado não pode ser cancelada; certificados não são apagados.
+- Cada OS guarda uma cópia do procedimento; cada certificado guarda uma cópia de
+  tudo o que foi usado (cliente, equipamento, padrões, leituras, resultados).
 
 BACKUP
-- BACKUP.bat copia o banco para a pasta "backups". Ou em Configurações >
-  "Baixar backup". Faça com frequência.
-
-ATUALIZAR PARA UMA NOVA VERSÃO DO PROGRAMA
-- Substitua os arquivos do programa e mantenha a pasta "dados" (e a de laudos).
+- BACKUP.bat copia o banco para a pasta "backups", ou Empresa > "Baixar backup".

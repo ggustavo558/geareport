@@ -1,10 +1,9 @@
-{% extends "base.html" %}{% block titulo %}Novo laudo{% endblock %}
+{% extends "base.html" %}{% block titulo %}Nova OS{% endblock %}{% block trilha %}Manutenção › <a href="{{ url_for('os_lista') }}">Ordens de serviço</a> › <b>Nova OS</b>{% endblock %}
 {% block corpo %}
-<h1>Novo laudo</h1>
+<h1>Nova ordem de serviço</h1><p class="sub">OS manual. Para serviços periódicos, prefira um <a class="link" href="{{ url_for('planos') }}">plano de manutenção</a>.</p>
 <form method="get" class="cartao linha">
  <div style="flex:3"><label>1. Cliente</label><select name="cliente_id" onchange="this.form.submit()"><option value="">— escolha o cliente —</option>
  {% for c in clientes %}<option value="{{ c.id }}" {{ 'selected' if c.id|string==cid|string }}>{{ c.nome }}{% if c.cidade %} ({{ c.cidade }}){% endif %}</option>{% endfor %}</select></div>
- <noscript><button class="btn sec">OK</button></noscript>
 </form>
 {% if cid %}
 <form method="post" class="cartao">
@@ -16,19 +15,17 @@
 </div><br>
 <div class="linha">
  <div style="flex:3"><label>3. Procedimento</label><select name="procedimento_id" id="pr" required><option value="">— escolha —</option>
- {% for p in procs %}<option value="{{ p.id }}" data-eq="{{ p.tipo_equipamento }}" data-tipo="{{ p.tipo }}" {{ 'selected' if tipo==p.tipo and false }}>[{{ TIPOS[p.tipo] }}] {{ p.codigo }} - {{ p.nome }} / V{{ p.versao }}</option>{% endfor %}</select></div>
- <div style="flex:0"><button class="btn verde">Iniciar laudo</button></div>
+ {% for p in procs %}<option value="{{ p.id }}" data-eq="{{ p.tipo_equipamento }}">[{{ TIPOS[p.tipo] }}] {{ p.codigo }} - {{ p.nome }} / V{{ p.versao }}</option>{% endfor %}</select></div>
+ <div style="flex:0"><button class="btn">Abrir OS</button></div>
 </div></form>
 {% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
-// destaca os procedimentos do mesmo tipo de equipamento
 const eq=document.getElementById('eq'), pr=document.getElementById('pr');
-function filtra(){ if(!eq||!pr) return; const d=(eq.selectedOptions[0]||{}).dataset?.desc||'';
-  [...pr.options].forEach(o=>{ if(!o.value) return; const t=o.dataset.eq; o.style.fontWeight = (t && d.includes(t))||(t && t.includes(d)&&d) ? '700':'400'; });
-  const sug=[...pr.options].find(o=>o.value && o.dataset.eq && (d.includes(o.dataset.eq)||o.dataset.eq.includes(d)) && d);
-  if(sug && !pr.value) pr.value=sug.value; }
-if(eq){ eq.addEventListener('change',filtra); filtra(); }
+function sugere(){ if(!eq||!pr) return; const d=(eq.selectedOptions[0]||{}).dataset?.desc||'';
+  const sug=[...pr.options].find(o=>o.value && o.dataset.eq && d && (d.includes(o.dataset.eq)||o.dataset.eq.includes(d)||d.split(' ')[0]===o.dataset.eq.split(' ')[0]));
+  if(sug) pr.value=sug.value; }
+if(eq){ eq.addEventListener('change',sugere); sugere(); }
 </script>
 {% endblock %}

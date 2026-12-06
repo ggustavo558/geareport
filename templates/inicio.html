@@ -1,27 +1,36 @@
-{% extends "base.html" %}{% from "_macros.html" import status, tag_venc %}
+{% extends "base.html" %}{% from "_macros.html" import status, sit_plano, st_os, num_cert %}
 {% block corpo %}
-<h1>Painel</h1>
+<div class="cabecalho"><div><h1>Painel</h1><p class="sub">Situação geral dos planos, ordens de serviço e certificados.</p></div></div>
 <div class="grade">
- <div class="cartao"><div class="muted">Clientes ativos</div><div class="num">{{ stats.clientes }}</div></div>
- <div class="cartao"><div class="muted">Equipamentos</div><div class="num">{{ stats.equipamentos }}</div></div>
- <div class="cartao"><div class="muted">Laudos emitidos</div><div class="num">{{ stats.laudos }}</div></div>
- <div class="cartao"><div class="muted">Rascunhos em aberto</div><div class="num">{{ stats.rascunhos }}</div></div>
+ <div class="indicador {{ 'destaque' if stats.plano_vencidos }}"><div class="rot">Equipamentos vencidos nos planos</div><div class="num">{{ stats.plano_vencidos }}</div><a href="{{ url_for('planos') }}" aria-label="Ver planos"></a></div>
+ <div class="indicador"><div class="rot">OS abertas (a executar)</div><div class="num">{{ stats.abertas }}</div><a href="{{ url_for('os_lista', status='aberta') }}" aria-label="Ver OS abertas"></a></div>
+ <div class="indicador"><div class="rot">Certificados em emissão</div><div class="num">{{ stats.emissao }}</div><a href="{{ url_for('os_lista') }}" aria-label="Ver OS em andamento"></a></div>
+ <div class="indicador {{ 'destaque' if stats.cert_vencidos }}"><div class="rot">Certificados vencidos</div><div class="num">{{ stats.cert_vencidos }}</div><a href="{{ url_for('certificados', validade='vencidos') }}" aria-label="Ver vencidos"></a></div>
 </div>
 {% if padroes_venc %}
 <div class="aviso"><b>Padrões vencidos ou vencendo em 30 dias:</b>
-{% for p in padroes_venc %}<br><a href="{{ url_for('padrao_form', pid=p.id) }}">{{ p.descricao }} {{ p.tag or p.serie }}</a> — validade {{ p.validade|data }}{% endfor %}</div>
+{% for p in padroes_venc %}<br><a class="link" href="{{ url_for('padrao_form', pid=p.id) }}">{{ p.descricao }} {{ p.tag or p.serie }}</a> — validade {{ p.validade|data }}{% endfor %}</div>
 {% endif %}
 <div class="duas">
-<div><h2>Vencendo nos próximos 30 dias</h2>
-<table class="lista"><tr><th>Cliente</th><th>Equipamento</th><th>Tipo</th><th>Validade</th></tr>
-{% for v in venc %}<tr><td>{{ v.cliente }}</td><td><a href="{{ url_for('equip_ver', eid=v.equipamento_id) }}">{{ v.equip }} {{ v.tag or v.serie }}</a></td><td>{{ TIPOS[v.tipo] }}</td><td>{{ v.validade|data }} {{ tag_venc(v.dias) }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">Nada vencendo.</td></tr>{% endfor %}</table>
-<p><a href="{{ url_for('vencimentos') }}">Ver todos os vencimentos →</a></p></div>
-<div><h2>Últimos laudos</h2>
-<table class="lista"><tr><th>Nº</th><th>Cliente / equipamento</th><th>Tipo</th><th>Situação</th></tr>
-{% for l in ultimos %}<tr><td><a href="{{ url_for('laudo_ver', lid=l.id) }}">{{ l.numero or 'rascunho' }}</a></td>
-<td>{{ l.cliente }}<br><span class="muted">{{ l.equip }} {{ l.tag }}</span></td><td>{{ TIPOS[l.tipo] }}</td>
-<td>{% if l.status=='emitido' %}{{ status(l.resultado or '') }}{% else %}<span class="tag">rascunho</span>{% endif %}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">Nenhum laudo ainda. <a href="{{ url_for('laudo_novo') }}">Emitir o primeiro</a>.</td></tr>{% endfor %}</table></div>
+<div>
+<h2>Agenda dos planos (vencidos e próximos 30 dias)</h2>
+<table class="lista"><tr><th>Equipamento</th><th>Plano</th><th>Prevista</th><th>Situação</th></tr>
+{% for i in agenda %}<tr><td><a href="{{ url_for('equip_ver', eid=i.equipamento_id) }}"><b>{{ i.equip }}</b> {{ i.tag or i.serie }}</a><br><span class="muted">{{ i.cliente }}</span></td>
+<td><a href="{{ url_for('plano_ver', pid=i.plano_id) }}">{{ i.plano }}</a><br><span class="muted">{{ TIPOS[i.tipo] }}</span></td>
+<td>{{ i.proxima|data }}</td>
+<td>{% if i.os_aberta %}<a href="{{ url_for('os_editar', oid=i.os_aberta.id) }}">{{ sit_plano(i.situacao) }}</a>{% else %}{{ sit_plano(i.situacao, i.dias) }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nada previsto. <a class="link" href="{{ url_for('plano_form') }}">Criar um plano de manutenção</a>.</td></tr>{% endfor %}</table>
 </div>
+<div>
+<h2>Ordens de serviço em andamento</h2>
+<table class="lista"><tr><th>OS</th><th>Equipamento</th><th>Prevista</th><th>Situação</th></tr>
+{% for o in andamento %}<tr><td><a href="{{ url_for('os_editar', oid=o.id) }}"><b>{{ o.numero }}</b></a><br><span class="muted">{{ TIPOS[o.tipo] }}</span></td>
+<td>{{ o.equip }} {{ o.tag or o.serie }}<br><span class="muted">{{ o.cliente }}</span></td><td>{{ o.data_prevista|data }}</td><td>{{ st_os(o.status) }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nenhuma OS em andamento.</td></tr>{% endfor %}</table>
+<h2>Últimos certificados</h2>
+<table class="lista"><tr><th>Nº</th><th>Equipamento</th><th>Resultado</th></tr>
+{% for ce in ultimos %}<tr><td><a href="{{ url_for('cert_ver', cid=ce.id) }}"><b>{{ num_cert(ce.numero, ce.revisao) }}</b></a><br><span class="muted">{{ TIPOS[ce.tipo] }}{% if ce.status=='substituido' %} · substituído{% endif %}</span></td>
+<td>{{ ce.equip }} {{ ce.tag }}<br><span class="muted">{{ ce.cliente }}</span></td><td>{{ status(ce.resultado) }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">Nenhum certificado emitido ainda.</td></tr>{% endfor %}</table>
+</div></div>
 {% endblock %}

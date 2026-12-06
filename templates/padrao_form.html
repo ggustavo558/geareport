@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% block titulo %}Padrão{% endblock %}
+{% block trilha %}Cadastros › <a href="{{ url_for('padroes') }}">Padrões</a> › <b>{{ p.descricao or 'Novo' }}</b>{% endblock %}
 {% block corpo %}
-<h1>{{ 'Editar padrão' if p.id else 'Novo padrão' }}</h1>
+<h1>{{ 'Editar padrão' if p.id else 'Novo padrão' }}</h1><br>
 <form method="post" class="cartao" id="fpad">
 <div class="linha">
  <div style="flex:2"><label>Descrição *</label><input name="descricao" required value="{{ p.descricao or '' }}" placeholder="SIMULADOR DE PACIENTE"></div>
@@ -17,7 +18,7 @@
  <div style="flex:2"><label>Laboratório emissor</label><input name="emissor" value="{{ p.emissor or '' }}"></div>
  <div><label>Data da calibração</label><input type="date" name="data_calibracao" value="{{ p.data_calibracao or '' }}"></div>
  <div><label>Validade</label><input type="date" name="validade" value="{{ p.validade or '' }}"></div>
- <div style="max-width:100px"><label style="font-weight:400"><input type="checkbox" name="ativo" value="1" style="width:auto" {{ 'checked' if p.ativo }}> Ativo</label></div>
+ <div style="max-width:100px"><label class="marcar"><input type="checkbox" name="ativo" value="1" {{ 'checked' if p.ativo }}> Ativo</label></div>
 </div><br>
 <div><label>Rastreabilidade (padrões usados pelo laboratório, RBC)</label><textarea name="rastreabilidade">{{ p.rastreabilidade or '' }}</textarea></div>
 
@@ -42,7 +43,7 @@ function addPt(p){ p = p||{grandeza:(tb.lastElementChild? tb.lastElementChild.qu
   tr.innerHTML=`<td><input data-c="grandeza" list="grandezas" value="${ea(p.grandeza||'')}"></td><td><input data-c="unidade" value="${ea(p.unidade||'')}" style="width:80px"></td>
   <td><input data-c="nominal" value="${ea(br(p.nominal))}"></td><td><input data-c="tendencia" value="${ea(br(p.tendencia))}"></td>
   <td><input data-c="U" value="${ea(br(p.U))}"></td><td><input data-c="k" value="${ea(br(p.k))}" style="width:70px"></td>
-  <td><button type="button" class="btn peq verm" onclick="this.closest('tr').remove()">×</button></td>`;
+  <td><button type="button" class="btn peq perigo" onclick="this.closest('tr').remove()">×</button></td>`;
   tb.appendChild(tr);}
 PTS.forEach(addPt);
 if(!PTS.length) addPt({k:2});

@@ -7,6 +7,8 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DADOS = os.path.join(BASE, "dados")
 DB_PATH = os.path.join(DADOS, "sistema.db")
 
+VERSAO_SCHEMA = 2
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS config (chave TEXT PRIMARY KEY, valor TEXT);
 
@@ -51,26 +53,67 @@ CREATE TABLE IF NOT EXISTS procedimentos (
   estrutura TEXT NOT NULL, ativo INTEGER DEFAULT 1
 );
 
-CREATE TABLE IF NOT EXISTS laudos (
+-- Plano de manutenção: um procedimento aplicado a um ou vários equipamentos, com periodicidade
+CREATE TABLE IF NOT EXISTS planos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  numero TEXT, tipo TEXT NOT NULL, status TEXT DEFAULT 'rascunho',
+  nome TEXT NOT NULL, cliente_id INTEGER REFERENCES clientes(id),
+  procedimento_id INTEGER NOT NULL REFERENCES procedimentos(id),
+  periodicidade_meses INTEGER DEFAULT 12, antecedencia_dias INTEGER DEFAULT 30,
+  data_inicio TEXT, gerar_auto INTEGER DEFAULT 1, observacoes TEXT,
+  ativo INTEGER DEFAULT 1, criado_em TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS plano_equipamentos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plano_id INTEGER NOT NULL REFERENCES planos(id) ON DELETE CASCADE,
+  equipamento_id INTEGER NOT NULL REFERENCES equipamentos(id),
+  data_base TEXT,
+  UNIQUE(plano_id, equipamento_id)
+);
+
+-- Ordem de serviço: onde o trabalho é lançado. Gera (e revisa) o certificado.
+-- status: aberta | em_execucao | em_revisao | concluida | cancelada
+CREATE TABLE IF NOT EXISTS ordens_servico (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  numero TEXT, origem TEXT DEFAULT 'manual', plano_id INTEGER REFERENCES planos(id),
+  status TEXT DEFAULT 'aberta', tipo TEXT NOT NULL,
   cliente_id INTEGER REFERENCES clientes(id), equipamento_id INTEGER REFERENCES equipamentos(id),
   procedimento_id INTEGER REFERENCES procedimentos(id), tecnico_id INTEGER REFERENCES tecnicos(id),
-  os_numero TEXT, local TEXT, data_execucao TEXT, data_emissao TEXT, validade TEXT,
-  observacoes TEXT, resultado TEXT, regra TEXT,
-  snapshot TEXT, dados TEXT, padroes TEXT, pdf_path TEXT,
-  criado_em TEXT DEFAULT CURRENT_TIMESTAMP
+  local TEXT, data_prevista TEXT, data_execucao TEXT, data_emissao TEXT, validade TEXT,
+  observacoes TEXT, regra TEXT, snapshot TEXT, dados TEXT, padroes TEXT,
+  cert_numero TEXT, motivo_cancelamento TEXT,
+  criado_em TEXT DEFAULT CURRENT_TIMESTAMP, atualizado_em TEXT
 );
+
+-- Certificado emitido: documento fechado. Uma nova emissão da mesma OS gera nova revisão.
+-- status: vigente | substituido
+CREATE TABLE IF NOT EXISTS certificados (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  os_id INTEGER REFERENCES ordens_servico(id),
+  numero TEXT NOT NULL, revisao INTEGER DEFAULT 0, tipo TEXT NOT NULL, status TEXT DEFAULT 'vigente',
+  cliente_id INTEGER REFERENCES clientes(id), equipamento_id INTEGER REFERENCES equipamentos(id),
+  procedimento_id INTEGER REFERENCES procedimentos(id), plano_id INTEGER REFERENCES planos(id),
+  data_execucao TEXT, data_emissao TEXT, validade TEXT, resultado TEXT, pdf_path TEXT,
+  conteudo TEXT, motivo_revisao TEXT, substituido_por INTEGER REFERENCES certificados(id),
+  emitido_em TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS ix_os_equip ON ordens_servico(equipamento_id);
+CREATE INDEX IF NOT EXISTS ix_cert_equip ON certificados(equipamento_id);
+CREATE INDEX IF NOT EXISTS ix_cert_numero ON certificados(numero);
+CREATE INDEX IF NOT EXISTS ix_eq_cliente ON equipamentos(cliente_id);
 """
 
-TIPOS = {"CAL": "CERTIFICADO DE CALIBRAÇÃO", "PREV": "CERTIFICADO DE PREVENTIVA",
+TIPOS = {"CAL": "CERTIFICADO DE CALIBRAÇÃO", "PREV": "CERTIFICADO DE MANUTENÇÃO PREVENTIVA",
          "TSE": "TESTE DE SEGURANÇA ELÉTRICA"}
 TIPOS_CURTOS = {"CAL": "Calibração", "PREV": "Preventiva", "TSE": "Segurança elétrica"}
+STATUS_OS = {"aberta": "Aberta", "em_execucao": "Em execução", "em_revisao": "Em revisão",
+             "concluida": "Concluída", "cancelada": "Cancelada"}
 
 
 def conectar():
     os.makedirs(DADOS, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(DB_PATH, timeout=15)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     return con
@@ -86,14 +129,105 @@ def set_cfg(con, chave, valor):
                 (chave, valor))
 
 
+def _tem_tabela(con, nome):
+    return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (nome,)).fetchone() is not None
+
+
 def inicializar():
     con = conectar()
+    novo = not _tem_tabela(con, "config")
     con.executescript(SCHEMA)
     if not cfg(con, "inicializado"):
         semear(con)
         set_cfg(con, "inicializado", "1")
+        set_cfg(con, "schema_version", str(VERSAO_SCHEMA))
+    versao = int(cfg(con, "schema_version", "1") or 1)
+    if versao < 2:
+        _backup_antes_de_migrar()
+        migrar_v1_para_v2(con)
+        set_cfg(con, "schema_version", "2")
+    for chave, valor in {"proximo_os": "1", "validade_padrao_meses": "12"}.items():
+        if not cfg(con, chave):
+            set_cfg(con, chave, valor)
     con.commit()
     con.close()
+    return novo
+
+
+def _backup_antes_de_migrar():
+    import shutil
+    from datetime import datetime
+    destino = os.path.join(DADOS, f"sistema_antes_v2_{datetime.now():%Y%m%d_%H%M%S}.db")
+    shutil.copy2(DB_PATH, destino)
+
+
+def migrar_v1_para_v2(con):
+    """Converte os laudos da versão 1 em ordens de serviço + certificados (revisão 00).
+    A tabela antiga é mantida como laudos_v1."""
+    if not _tem_tabela(con, "laudos"):
+        return
+    import calc  # import tardio para evitar ciclo
+    seq_os = 1
+    for l in con.execute("SELECT * FROM laudos ORDER BY id").fetchall():
+        l = dict(l)
+        dados = json.loads(l.get("dados") or "{}")
+        snap_cli = dados.pop("_snap_cliente", None)
+        snap_eq = dados.pop("_snap_equip", None)
+        snap_pads = dados.pop("_snap_padroes", None)
+        if l["status"] == "emitido":
+            st = "concluida"
+        elif l.get("numero"):
+            st = "em_revisao"
+        else:
+            st = "em_execucao"
+        numero_os = l.get("os_numero") or f"V1-{l['id']}"
+        cur = con.execute(
+            """INSERT INTO ordens_servico(numero, origem, status, tipo, cliente_id, equipamento_id, procedimento_id,
+               tecnico_id, local, data_prevista, data_execucao, data_emissao, validade, observacoes, regra, snapshot,
+               dados, padroes, cert_numero, criado_em, atualizado_em)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (numero_os, "manual", st, l["tipo"], l["cliente_id"], l["equipamento_id"], l["procedimento_id"],
+             l["tecnico_id"], l["local"], l["data_execucao"], l["data_execucao"], l["data_emissao"], l["validade"],
+             l["observacoes"], l["regra"], l["snapshot"], json.dumps(dados, ensure_ascii=False), l["padroes"],
+             l.get("numero"), l.get("criado_em"), l.get("criado_em")))
+        os_id = cur.lastrowid
+        if not l.get("numero"):
+            continue
+        # monta o conteúdo do certificado a partir do que a v1 guardou
+        cli = snap_cli or _row(con, "SELECT * FROM clientes WHERE id=?", l["cliente_id"])
+        eq = snap_eq or _row(con, "SELECT * FROM equipamentos WHERE id=?", l["equipamento_id"])
+        pmap = json.loads(l.get("padroes") or "{}") or {"lista": [], "secoes": {}}
+        pads = snap_pads or [p for p in (_row(con, "SELECT * FROM padroes WHERE id=?", pid)
+                                         for pid in pmap.get("lista", [])) if p]
+        snap = json.loads(l["snapshot"])
+        pts = {}
+        for sec in snap.get("secoes", []):
+            if sec["tipo"] == "quant":
+                pid = (pmap.get("secoes") or {}).get(str(sec["id"]))
+                pts[str(sec["id"])] = [dict(r) for r in con.execute(
+                    "SELECT * FROM padrao_pontos WHERE padrao_id=? AND grandeza=?", (pid, sec.get("grandeza") or ""))] if pid else None
+        res = calc.calcular_laudo(snap, dados, eq or {}, pts, l.get("regra") or "banda_guarda")
+        tec = _row(con, "SELECT * FROM tecnicos WHERE id=?", l["tecnico_id"]) or {}
+        empresa = {r["chave"]: r["valor"] for r in con.execute("SELECT * FROM config")}
+        conteudo = {"cabecalho": {k: l.get(k) for k in ("tipo", "numero", "os_numero", "local", "data_execucao",
+                                                        "data_emissao", "validade", "observacoes", "regra")},
+                    "cliente": cli, "equip": eq, "proc": snap, "padroes": pads, "dados": dados,
+                    "resultado": res, "tecnico": tec, "empresa": empresa, "migrado_v1": True}
+        conteudo["cabecalho"]["revisao"] = 0
+        con.execute(
+            """INSERT INTO certificados(os_id, numero, revisao, tipo, status, cliente_id, equipamento_id, procedimento_id,
+               data_execucao, data_emissao, validade, resultado, pdf_path, conteudo, emitido_em)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (os_id, l["numero"], 0, l["tipo"], "vigente", l["cliente_id"], l["equipamento_id"], l["procedimento_id"],
+             l["data_execucao"], l["data_emissao"], l["validade"], l.get("resultado") or res["geral"], l.get("pdf_path"),
+             json.dumps(conteudo, ensure_ascii=False, default=str), l.get("criado_em")))
+    con.execute("ALTER TABLE laudos RENAME TO laudos_v1")
+    set_cfg(con, "proximo_os", str(seq_os))
+
+
+def _row(con, sql, *par):
+    r = con.execute(sql, par).fetchone()
+    return dict(r) if r else None
 
 
 # --------------------------------------------------------------------------- seed
@@ -199,7 +333,8 @@ def semear(con):
     for chave, valor in {
         "empresa_nome": "G&A MEDTECH", "empresa_cnpj": "", "empresa_endereco": "",
         "empresa_telefone": "", "empresa_email": "", "rt_nome": "", "rt_registro": "",
-        "pasta_laudos": os.path.join(BASE, "Laudos"), "proximo_numero": "1", "regra_padrao": "banda_guarda",
+        "pasta_laudos": os.path.join(BASE, "Certificados"), "proximo_numero": "1", "proximo_os": "1",
+        "regra_padrao": "banda_guarda", "validade_padrao_meses": "12",
         "obs_padrao": ("Este serviço foi executado pela empresa contratada e certifica que os equipamentos contidos na "
                        "listagem de \"Padrões Utilizados\", rastreáveis à Rede Brasileira de Calibração, foram utilizados "
                        "para avaliar o equipamento supracitado, de acordo com os procedimentos específicos, atendendo "

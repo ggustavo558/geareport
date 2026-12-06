@@ -1,5 +1,5 @@
 {% from "_macros.html" import status %}
-{% for a in res.avisos %}<div class="aviso">⚠ {{ a }}</div>{% endfor %}
+{% for a in res.avisos %}<div class="aviso">{{ a }}</div>{% endfor %}
 <div class="cartao"><b>Resultado geral:</b> {{ status(res.geral) }}</div>
 {% for rsec in res.secoes %}{% set sec = rsec.secao %}
 {% if sec.tipo=='quant' %}
@@ -8,7 +8,7 @@
 {% for r in rsec.itens %}{% if r.status in ['PENDENTE','SEM TOLERÂNCIA'] %}<tr><td>{{ r.nominal|br(2) }}</td><td colspan="14" class="muted">aguardando leituras</td><td>{{ status(r.status) }}</td></tr>
 {% else %}<tr><td>{{ r.nominal|br(2) }}</td><td>{{ r.media|br }}</td><td>{{ r.referencia|br }}</td><td>{{ r.tendencia|br }}</td><td>{{ r.u_a|br(4) }}</td><td>{{ r.u_res|br(4) }}</td><td>{{ r.u_pad|br(4) }}</td><td>{{ r.uc|br(4) }}</td>
 <td>{{ '∞' if r.veff > 1e9 else ('> 100' if r.veff > 100 else r.veff|int) }}</td><td>{{ r.k|br(2) }}</td><td><b>{{ r.U|br }}</b></td><td>{{ r.min_u|br }}</td><td>{{ r.max_u|br }}</td><td>{{ r.li|br }} a {{ r.ls|br }}</td>
-<td{% if r.razao_U_tol and r.razao_U_tol > 0.33 %} style="color:var(--lar);font-weight:700" title="Incerteza maior que 1/3 da tolerância: risco de decisão elevado"{% endif %}>{{ (r.razao_U_tol*100)|round(0)|int if r.razao_U_tol is not none else '—' }}%</td><td>{{ status(r.status) }}</td></tr>{% endif %}{% endfor %}
+<td{% if r.razao_U_tol and r.razao_U_tol > 0.33 %} style="font-weight:700;text-decoration:underline;text-decoration-color:var(--azul)" title="Incerteza maior que 1/3 da tolerância: risco de decisão elevado"{% endif %}>{{ (r.razao_U_tol*100)|round(0)|int if r.razao_U_tol is not none else '—' }}%</td><td>{{ status(r.status) }}</td></tr>{% endif %}{% endfor %}
 </table></div>
 {% endif %}{% endfor %}
 {% if tipo!='CAL' or res.secoes|selectattr('secao.tipo','ne','quant')|list %}
